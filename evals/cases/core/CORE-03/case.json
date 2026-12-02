@@ -1,0 +1,15 @@
+{
+  "id": "CORE-03",
+  "scenario": "收藏与跟踪、个人假设及证伪追溯",
+  "priority": "required",
+  "runtime": "macOS",
+  "input": "input/scenario.json",
+  "expected": "expected.json",
+  "fixtures": [
+    "fixtures/preview-quick.mock.json"
+  ],
+  "jobs": [
+    "library",
+    "assumptions"
+  ]
+}

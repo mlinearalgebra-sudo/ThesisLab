@@ -1,0 +1,14 @@
+{
+  "id": "UPL-01",
+  "scenario": "首传取消、迟到与成功",
+  "priority": "required",
+  "runtime": "macOS",
+  "input": "input/scenario.json",
+  "expected": "expected.json",
+  "fixtures": [
+    "fixtures/preview-quick.mock.json"
+  ],
+  "jobs": [
+    "workbench"
+  ]
+}

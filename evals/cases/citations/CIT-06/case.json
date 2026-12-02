@@ -1,0 +1,12 @@
+{
+  "id": "CIT-06",
+  "scenario": "近 1 MiB 引文定位预算",
+  "priority": "required",
+  "runtime": "Node.js",
+  "input": "input/scenario.json",
+  "expected": "expected.json",
+  "fixtures": [],
+  "jobs": [
+    "performance"
+  ]
+}

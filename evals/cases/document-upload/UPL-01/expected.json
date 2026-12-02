@@ -1,0 +1,8 @@
+{
+  "checks": {
+    "workbench": [
+      "PASS · static detection",
+      "PASS initial PDF/image visibility"
+    ]
+  }
+}

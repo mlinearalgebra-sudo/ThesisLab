@@ -1,0 +1,16 @@
+{
+  "id": "CIT-05",
+  "scenario": "核心证据、阶段权限及破坏性变换",
+  "priority": "required",
+  "runtime": "Node.js / Chromium",
+  "input": "input/scenario.json",
+  "expected": "expected.json",
+  "fixtures": [
+    "evals/cases/citations/CIT-05/input/precheck-v1.json",
+    "evals/cases/citations/CIT-05/input/browser-retry-v2.json"
+  ],
+  "jobs": [
+    "strict",
+    "numeric-browser"
+  ]
+}

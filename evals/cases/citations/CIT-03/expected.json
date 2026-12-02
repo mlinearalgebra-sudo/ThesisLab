@@ -1,0 +1,13 @@
+{
+  "calls": 1,
+  "verified": 4,
+  "total": 5,
+  "unmatched": 1,
+  "path": "candidates[0].quote",
+  "tabs": 3,
+  "checks": {
+    "warning-browser": [
+      "PASS CIT-03"
+    ]
+  }
+}

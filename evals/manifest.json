@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "cases": [
+    "cases/citations/CIT-01/case.json",
+    "cases/citations/CIT-02/case.json",
+    "cases/citations/CIT-03/case.json",
+    "cases/citations/CIT-04/case.json",
+    "cases/citations/CIT-05/case.json",
+    "cases/citations/CIT-06/case.json",
+    "cases/pdf-layout/PDF-01/case.json",
+    "cases/pdf-layout/PDF-02/case.json",
+    "cases/pdf-layout/PDF-03/case.json",
+    "cases/document-upload/UPL-01/case.json",
+    "cases/document-upload/UPL-02/case.json",
+    "cases/document-upload/UPL-03/case.json",
+    "cases/core/CORE-01/case.json",
+    "cases/core/CORE-02/case.json",
+    "cases/core/CORE-03/case.json",
+    "cases/core/CORE-04/case.json"
+  ],
+  "jobs": {
+    "pdf-noise": [
+      "python",
+      "pdf-cases.py",
+      "layout"
+    ],
+    "pdf-limits": [
+      "python",
+      "pdf-cases.py",
+      "limits"
+    ],
+    "dirty-text": [
+      "node",
+      "citations.test.mjs",
+      "CIT-01"
+    ],
+    "dirty-drawer": [
+      "python",
+      "citation-browser.py",
+      "CIT-01"
+    ],
+    "offsets": [
+      "node",
+      "citations.test.mjs",
+      "CIT-02"
+    ],
+    "offsets-browser": [
+      "python",
+      "citation-browser.py",
+      "CIT-02"
+    ],
+    "warning-browser": [
+      "python",
+      "citation-browser.py",
+      "CIT-03"
+    ],
+    "rates": [
+      "node",
+      "citations.test.mjs",
+      "CIT-04"
+    ],
+    "strict": [
+      "node",
+      "citations.test.mjs",
+      "CIT-05"
+    ],
+    "performance": [
+      "node",
+      "citations.test.mjs",
+      "CIT-06"
+    ],
+    "document": [
+      "python",
+      "document-import.py",
+      "--process-timeout"
+    ],
+    "workbench": [
+      "python",
+      "workbench-browser.py"
+    ],
+    "providers": [
+      "python",
+      "citation-browser.py",
+      "CORE-01"
+    ],
+    "origin": [
+      "python",
+      "public-origin.py"
+    ],
+    "engine": [
+      "node",
+      "--test",
+      "engine.test.mjs"
+    ],
+    "browser": [
+      "python",
+      "browser-regression.py"
+    ],
+    "library": [
+      "python",
+      "library-browser.py"
+    ],
+    "assumptions": [
+      "python",
+      "assumptions-browser.py"
+    ],
+    "versions": [
+      "python",
+      "citation-browser.py",
+      "CORE-04"
+    ],
+    "numeric-browser": [
+      "python",
+      "citation-browser.py",
+      "CIT-05"
+    ]
+  }
+}

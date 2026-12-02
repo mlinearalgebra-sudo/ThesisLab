@@ -1,0 +1,13 @@
+{
+  "id": "PDF-02",
+  "scenario": "结构化版面和页边重复",
+  "priority": "required",
+  "runtime": "macOS",
+  "input": "input/scenario.json",
+  "expected": "expected.json",
+  "fixtures": [],
+  "jobs": [
+    "pdf-noise",
+    "document"
+  ]
+}

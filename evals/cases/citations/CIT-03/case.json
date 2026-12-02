@@ -1,0 +1,12 @@
+{
+  "id": "CIT-03",
+  "scenario": "一处非关键失配的快审、收藏与恢复",
+  "priority": "required",
+  "runtime": "macOS",
+  "input": "input/scenario.json",
+  "expected": "expected.json",
+  "fixtures": [],
+  "jobs": [
+    "warning-browser"
+  ]
+}

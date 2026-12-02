@@ -1,0 +1,9 @@
+{
+  "checks": {
+    "document": [
+      "PASS temporary file cleanup",
+      "PASS paragraph layout pdf",
+      "PASS installed WebKit integrated page"
+    ]
+  }
+}

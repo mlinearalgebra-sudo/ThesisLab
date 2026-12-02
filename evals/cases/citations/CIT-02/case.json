@@ -1,0 +1,13 @@
+{
+  "id": "CIT-02",
+  "scenario": "跨页范围及页码消歧",
+  "priority": "required",
+  "runtime": "macOS",
+  "input": "input/scenario.json",
+  "expected": "expected.json",
+  "fixtures": [],
+  "jobs": [
+    "offsets",
+    "offsets-browser"
+  ]
+}

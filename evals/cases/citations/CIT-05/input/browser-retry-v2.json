@@ -1,0 +1,536 @@
+{
+  "format": "thesislab-experiments",
+  "version": 3,
+  "runs": [
+    {
+      "id": "00000000-0000-4000-8000-000000000101",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "mode": "quick",
+      "report": "【第 1 页】\n本期净利润为1,200万元。",
+      "provider": "http://localhost:11434/v1/chat/completions",
+      "maxCalls": 2,
+      "models": {
+        "quick": "fixture"
+      },
+      "rubric": {
+        "version": "decision-value-candidate.1",
+        "status": "candidate",
+        "bands": [
+          "0–2 根本缺陷或严重误导",
+          "2–4 主要是罗列或主观叙事",
+          "4–6 局部有参考价值，重要判断有不足",
+          "6–8 可信的实务框架，容许局部缺陷",
+          "8–9 明显改善判断，主要论证可信",
+          "9–10 在当时信息条件下研究价值极高"
+        ],
+        "dimensions": [
+          [
+            "decision",
+            "决策价值与判断增量",
+            25,
+            "无增量的两头堵 / 给出有用条件或观望理由 / 显著缩小决策范围"
+          ],
+          [
+            "logic",
+            "逻辑传导与解释力",
+            20,
+            "结论与机制矛盾 / 主要传导可解释 / 能辨别并列因素及竞争解释"
+          ],
+          [
+            "update",
+            "判断更新与失效机制",
+            20,
+            "判断对任何结果均不变 / 有可观察的更新依据 / 明确不同信息将如何调整判断"
+          ],
+          [
+            "pricing",
+            "定价预期、赔率与市场结构",
+            15,
+            "混淆基本面与价格 / 说明有关的定价预期 / 结合情景和市场结构解释赔率"
+          ],
+          [
+            "evidence",
+            "证据质量与归因可信度",
+            20,
+            "推测冒充事实 / 结论强度与可得证据相称 / 有辨识力的证据支持主要归因"
+          ]
+        ]
+      },
+      "promptVersion": "research-review-candidate.2",
+      "flowVersion": "one-cross-round.1",
+      "status": "complete",
+      "attempts": [
+        {
+          "stage": "quick",
+          "model": "fixture",
+          "startedAt": "2026-01-01T00:00:00.000Z",
+          "status": "failed",
+          "usage": null,
+          "elapsedMs": 1,
+          "actualModel": null,
+          "sizes": {
+            "input": {
+              "chars": 2742,
+              "bytes": 5168,
+              "estimatedTokens": 1723
+            },
+            "output": {
+              "chars": 901,
+              "bytes": 1007,
+              "estimatedTokens": 336
+            }
+          },
+          "error": "核心结论失去原文证据（1/1） · brief.quote · 引文无法在提交正文中逐字定位",
+          "rawOutput": {
+            "brief": {
+              "question": "金额",
+              "thesis": "本期净利润为200万元。",
+              "stance": "观望",
+              "quote": "200万元",
+              "bottom_line": "核对净利润"
+            },
+            "logic": [
+              {
+                "id": "L1",
+                "role": "conclusion",
+                "origin": "author",
+                "claim": "金额",
+                "quote": "200万元",
+                "from": [],
+                "findingIds": [],
+                "reason": "披露",
+                "reliability": "solid"
+              }
+            ],
+            "findings": [],
+            "author_theses": [],
+            "disagreements": [],
+            "dimensions": [
+              {
+                "key": "decision",
+                "status": "scored",
+                "score": 5,
+                "reason": "样例",
+                "quotes": [
+                  "200万元"
+                ],
+                "findingIds": []
+              },
+              {
+                "key": "logic",
+                "status": "scored",
+                "score": 5,
+                "reason": "样例",
+                "quotes": [
+                  "200万元"
+                ],
+                "findingIds": []
+              },
+              {
+                "key": "update",
+                "status": "scored",
+                "score": 5,
+                "reason": "样例",
+                "quotes": [
+                  "200万元"
+                ],
+                "findingIds": []
+              },
+              {
+                "key": "pricing",
+                "status": "scored",
+                "score": 5,
+                "reason": "样例",
+                "quotes": [
+                  "200万元"
+                ],
+                "findingIds": []
+              },
+              {
+                "key": "evidence",
+                "status": "scored",
+                "score": 5,
+                "reason": "样例",
+                "quotes": [
+                  "200万元"
+                ],
+                "findingIds": []
+              }
+            ],
+            "candidates": [
+              {
+                "type": "research_method",
+                "claim": "报告净利润",
+                "quote": "200万元",
+                "conditions": [],
+                "inferences": []
+              }
+            ]
+          },
+          "diagnostics": {
+            "precheckVersion": 2,
+            "locations": [],
+            "unmatchedQuotes": [
+              {
+                "path": "candidates[0].quote",
+                "quote": "200万元",
+                "reason": "引文无法在提交正文中逐字定位"
+              },
+              {
+                "path": "brief.quote",
+                "quote": "200万元",
+                "reason": "引文无法在提交正文中逐字定位"
+              },
+              {
+                "path": "logic[0].quote",
+                "quote": "200万元",
+                "reason": "引文无法在提交正文中逐字定位"
+              },
+              {
+                "path": "dimensions[0].quotes[0]",
+                "quote": "200万元",
+                "reason": "引文无法在提交正文中逐字定位"
+              },
+              {
+                "path": "dimensions[1].quotes[0]",
+                "quote": "200万元",
+                "reason": "引文无法在提交正文中逐字定位"
+              },
+              {
+                "path": "dimensions[2].quotes[0]",
+                "quote": "200万元",
+                "reason": "引文无法在提交正文中逐字定位"
+              },
+              {
+                "path": "dimensions[3].quotes[0]",
+                "quote": "200万元",
+                "reason": "引文无法在提交正文中逐字定位"
+              },
+              {
+                "path": "dimensions[4].quotes[0]",
+                "quote": "200万元",
+                "reason": "引文无法在提交正文中逐字定位"
+              }
+            ],
+            "removedReferences": [],
+            "overall": 5,
+            "status": "scored",
+            "effectiveWeights": [
+              {
+                "key": "decision",
+                "weight": 0.25
+              },
+              {
+                "key": "logic",
+                "weight": 0.2
+              },
+              {
+                "key": "update",
+                "weight": 0.2
+              },
+              {
+                "key": "pricing",
+                "weight": 0.15
+              },
+              {
+                "key": "evidence",
+                "weight": 0.2
+              }
+            ],
+            "counts": {
+              "total": 1,
+              "verified": 0,
+              "exact": 0,
+              "repaired": 0,
+              "unmatched": 1,
+              "duplicates": 7
+            },
+            "reportCounts": {
+              "total": 1,
+              "verified": 0,
+              "exact": 0,
+              "repaired": 0,
+              "unmatched": 1,
+              "duplicates": 7
+            }
+          }
+        },
+        {
+          "stage": "quick",
+          "model": "fixture",
+          "startedAt": "2026-12-01T16:43:06.861Z",
+          "status": "ok",
+          "usage": null,
+          "elapsedMs": 3,
+          "actualModel": null,
+          "sizes": {
+            "input": {
+              "chars": 2742,
+              "bytes": 5168,
+              "estimatedTokens": 1723
+            },
+            "output": {
+              "chars": 1026,
+              "bytes": 1132,
+              "estimatedTokens": 378
+            }
+          },
+          "output": {
+            "brief": {
+              "question": "金额",
+              "thesis": "本期净利润为1,200万元。",
+              "stance": "观望",
+              "quote": "1,200万元",
+              "bottom_line": "核对净利润"
+            },
+            "logic": [
+              {
+                "id": "L1",
+                "role": "conclusion",
+                "origin": "author",
+                "claim": "金额",
+                "quote": "1,200万元",
+                "from": [],
+                "findingIds": [],
+                "reason": "披露",
+                "reliability": "solid"
+              }
+            ],
+            "findings": [],
+            "author_theses": [],
+            "disagreements": [],
+            "dimensions": [
+              {
+                "key": "decision",
+                "status": "scored",
+                "score": 5,
+                "reason": "样例",
+                "quotes": [
+                  "1,200万元"
+                ],
+                "findingIds": []
+              },
+              {
+                "key": "logic",
+                "status": "scored",
+                "score": 5,
+                "reason": "样例",
+                "quotes": [
+                  "1,200万元"
+                ],
+                "findingIds": []
+              },
+              {
+                "key": "update",
+                "status": "scored",
+                "score": 5,
+                "reason": "样例",
+                "quotes": [
+                  "1,200万元"
+                ],
+                "findingIds": []
+              },
+              {
+                "key": "pricing",
+                "status": "scored",
+                "score": 5,
+                "reason": "样例",
+                "quotes": [
+                  "1,200万元"
+                ],
+                "findingIds": []
+              },
+              {
+                "key": "evidence",
+                "status": "scored",
+                "score": 5,
+                "reason": "样例",
+                "quotes": [
+                  "1,200万元"
+                ],
+                "findingIds": []
+              }
+            ],
+            "candidates": [
+              {
+                "type": "research_method",
+                "claim": "报告净利润",
+                "quote": "1,200万元",
+                "conditions": [],
+                "inferences": []
+              }
+            ]
+          },
+          "checked": {
+            "precheckVersion": 2,
+            "locations": [
+              {
+                "path": "candidates[0].quote",
+                "quote": "1,200万元",
+                "start": 14,
+                "end": 21,
+                "pageStart": 1,
+                "pageEnd": 1,
+                "crossPage": false,
+                "repaired": false,
+                "repairType": "exact"
+              },
+              {
+                "path": "brief.quote",
+                "quote": "1,200万元",
+                "start": 14,
+                "end": 21,
+                "pageStart": 1,
+                "pageEnd": 1,
+                "crossPage": false,
+                "repaired": false,
+                "repairType": "exact"
+              },
+              {
+                "path": "logic[0].quote",
+                "quote": "1,200万元",
+                "start": 14,
+                "end": 21,
+                "pageStart": 1,
+                "pageEnd": 1,
+                "crossPage": false,
+                "repaired": false,
+                "repairType": "exact"
+              },
+              {
+                "path": "dimensions[0].quotes[0]",
+                "quote": "1,200万元",
+                "start": 14,
+                "end": 21,
+                "pageStart": 1,
+                "pageEnd": 1,
+                "crossPage": false,
+                "repaired": false,
+                "repairType": "exact"
+              },
+              {
+                "path": "dimensions[1].quotes[0]",
+                "quote": "1,200万元",
+                "start": 14,
+                "end": 21,
+                "pageStart": 1,
+                "pageEnd": 1,
+                "crossPage": false,
+                "repaired": false,
+                "repairType": "exact"
+              },
+              {
+                "path": "dimensions[2].quotes[0]",
+                "quote": "1,200万元",
+                "start": 14,
+                "end": 21,
+                "pageStart": 1,
+                "pageEnd": 1,
+                "crossPage": false,
+                "repaired": false,
+                "repairType": "exact"
+              },
+              {
+                "path": "dimensions[3].quotes[0]",
+                "quote": "1,200万元",
+                "start": 14,
+                "end": 21,
+                "pageStart": 1,
+                "pageEnd": 1,
+                "crossPage": false,
+                "repaired": false,
+                "repairType": "exact"
+              },
+              {
+                "path": "dimensions[4].quotes[0]",
+                "quote": "1,200万元",
+                "start": 14,
+                "end": 21,
+                "pageStart": 1,
+                "pageEnd": 1,
+                "crossPage": false,
+                "repaired": false,
+                "repairType": "exact"
+              }
+            ],
+            "unmatchedQuotes": [],
+            "removedReferences": [],
+            "overall": 5,
+            "status": "scored",
+            "effectiveWeights": [
+              {
+                "key": "decision",
+                "weight": 0.25
+              },
+              {
+                "key": "logic",
+                "weight": 0.2
+              },
+              {
+                "key": "update",
+                "weight": 0.2
+              },
+              {
+                "key": "pricing",
+                "weight": 0.15
+              },
+              {
+                "key": "evidence",
+                "weight": 0.2
+              }
+            ],
+            "counts": {
+              "total": 1,
+              "verified": 1,
+              "exact": 1,
+              "repaired": 0,
+              "unmatched": 0,
+              "duplicates": 7
+            },
+            "reportCounts": {
+              "total": 1,
+              "verified": 1,
+              "exact": 1,
+              "repaired": 0,
+              "unmatched": 0,
+              "duplicates": 7
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "00000000-0000-4000-8000-000000000101:0",
+      "runId": "00000000-0000-4000-8000-000000000101",
+      "index": 0,
+      "savedAt": "2026-01-01T00:00:00.000Z",
+      "title": "【第 1 页】",
+      "sourceReportId": "",
+      "runDate": "2026-01-01T00:00:00.000Z",
+      "sample": true,
+      "readSummary": "",
+      "candidate": {
+        "type": "research_method",
+        "claim": "报告净利润",
+        "quote": "200万元",
+        "conditions": [],
+        "inferences": []
+      },
+      "evidence": [
+        {
+          "quote": "200万元",
+          "reason": "引文无法在提交正文中逐字定位",
+          "path": "candidates[0].quote"
+        }
+      ],
+      "quoteStart": null,
+      "page": null,
+      "archived": false,
+      "reviews": []
+    }
+  ],
+  "assumptions": [],
+  "overrides": []
+}

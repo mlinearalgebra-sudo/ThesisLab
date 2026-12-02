@@ -1,0 +1,11 @@
+{
+  "checks": {
+    "engine": [
+      "# fail 0",
+      "# skipped 0"
+    ],
+    "browser": [
+      "PASS · 离线示例 / 逻辑图与定位"
+    ]
+  }
+}

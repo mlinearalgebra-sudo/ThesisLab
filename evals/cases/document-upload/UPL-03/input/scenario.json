@@ -1,0 +1,5 @@
+{
+  "generators": [
+    "evals/workbench-browser.py"
+  ]
+}

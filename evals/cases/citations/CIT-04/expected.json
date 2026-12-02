@@ -1,0 +1,16 @@
+{
+  "complete": [
+    true,
+    true,
+    true,
+    false,
+    false,
+    false,
+    false
+  ],
+  "checks": {
+    "rates": [
+      "PASS CIT-04"
+    ]
+  }
+}

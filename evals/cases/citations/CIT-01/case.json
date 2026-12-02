@@ -1,0 +1,14 @@
+{
+  "id": "CIT-01",
+  "scenario": "混合页面与固定水印污染",
+  "priority": "required",
+  "runtime": "macOS",
+  "input": "input/scenario.json",
+  "expected": "expected.json",
+  "fixtures": [],
+  "jobs": [
+    "pdf-noise",
+    "dirty-text",
+    "dirty-drawer"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "CORE-02",
+  "scenario": "引擎、对抗续跑、抽屉与三 Tab",
+  "priority": "required",
+  "runtime": "macOS",
+  "input": "input/scenario.json",
+  "expected": "expected.json",
+  "fixtures": [
+    "fixtures/preview-quick.mock.json"
+  ],
+  "jobs": [
+    "engine",
+    "browser"
+  ]
+}

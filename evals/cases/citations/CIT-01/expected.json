@@ -1,0 +1,16 @@
+{
+  "repairType": "isolated-line",
+  "source": "长期价格观察\n    证\n维持原有判断。",
+  "page": 1,
+  "checks": {
+    "pdf-noise": [
+      "PASS layout"
+    ],
+    "dirty-text": [
+      "PASS CIT-01"
+    ],
+    "dirty-drawer": [
+      "PASS CIT-01"
+    ]
+  }
+}

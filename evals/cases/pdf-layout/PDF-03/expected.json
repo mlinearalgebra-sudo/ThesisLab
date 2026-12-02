@@ -1,0 +1,20 @@
+{
+  "pages": [
+    200,
+    422
+  ],
+  "bytes": [
+    200,
+    200,
+    413
+  ],
+  "checks": {
+    "pdf-limits": [
+      "PASS limits"
+    ],
+    "document": [
+      "PASS temporary file cleanup",
+      "PASS 100s native conversion deadline"
+    ]
+  }
+}

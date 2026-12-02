@@ -1,0 +1,17 @@
+{
+  "generators": [
+    "evals/pdf-cases.py",
+    "evals/document-import.py"
+  ],
+  "states": [
+    {
+      "text": "降",
+      "gray": 0.18
+    },
+    {
+      "text": "降",
+      "gray": 0.75
+    }
+  ],
+  "watermark": "执"
+}

@@ -1,0 +1,16 @@
+{
+  "start": 21,
+  "end": 46,
+  "pageStart": 1,
+  "pageEnd": 2,
+  "exactPage": 3,
+  "source": "仓储数据尚待\r\n\r\n【第 2 页】\r\n进一步核实。",
+  "checks": {
+    "offsets": [
+      "PASS CIT-02"
+    ],
+    "offsets-browser": [
+      "PASS CIT-02"
+    ]
+  }
+}

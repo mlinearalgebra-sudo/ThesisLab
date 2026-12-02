@@ -1,0 +1,18 @@
+{
+  "restored": 1,
+  "checks": {
+    "versions": [
+      "PASS CORE-04",
+      "PASS historical reuse on static site"
+    ],
+    "library": [
+      "PASS · 旧库升级"
+    ],
+    "assumptions": [
+      "PASS · 个人假设库"
+    ],
+    "warning-browser": [
+      "PASS CIT-03"
+    ]
+  }
+}

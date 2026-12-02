@@ -1,0 +1,6 @@
+{
+  "generators": [
+    "evals/engine.test.mjs",
+    "evals/browser-regression.py"
+  ]
+}

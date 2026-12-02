@@ -1,0 +1,11 @@
+{
+  "matched": 0,
+  "checks": {
+    "strict": [
+      "PASS CIT-05"
+    ],
+    "numeric-browser": [
+      "PASS CIT-05"
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "CORE-04",
+  "scenario": "旧版整库、当前告警往返及原子回滚",
+  "priority": "required",
+  "runtime": "macOS",
+  "input": "input/scenario.json",
+  "expected": "expected.json",
+  "fixtures": [
+    "fixtures/preview-quick.mock.json",
+    "evals/cases/core/CORE-04/input/candidate-1/deep.json",
+    "evals/cases/core/CORE-04/input/candidate-1/quick-browser.json",
+    "evals/cases/core/CORE-04/input/candidate-1/quick-cli.json",
+    "evals/cases/core/CORE-04/input/candidate-1/quick-interrupted.json",
+    "evals/cases/core/CORE-04/input/historical-source.json"
+  ],
+  "jobs": [
+    "versions",
+    "library",
+    "assumptions",
+    "warning-browser"
+  ]
+}

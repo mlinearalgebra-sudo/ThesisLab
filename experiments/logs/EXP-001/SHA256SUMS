@@ -1,0 +1,5 @@
+70dec91a14dfebf2905e718c601ac3fb4c23be325be8b24e96dd79a5d6bf0d38  p0.json
+428368c073a126be23cf5f6a0b543b84cb0bd05fe00e03b53cfd597199fe35df  ../../../evals/cases/core/CORE-04/input/candidate-1/quick-cli.json
+de0bd9c80753760fea81163c7f00c451c9ee83ffb325e3704636fbb4fd707c7d  ../../../evals/cases/core/CORE-04/input/candidate-1/quick-browser.json
+c76447189b0d186c2ebdfb57f11c535c69c5f53c572fb146436ffd995c54b39b  ../../../evals/cases/core/CORE-04/input/candidate-1/deep.json
+05bb4b0215499228170d94d5cfe51ff89069428f370986a84b4e778a4acc1921  ../../../evals/cases/core/CORE-04/input/candidate-1/quick-interrupted.json

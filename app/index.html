@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ThesisLab · 投研审核工作台</title><link rel="stylesheet" href="./style.css">
+</head><body>
+  <header class="topbar"><div class="topbar-inner">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span><strong class="brand-name">ThesisLab</strong></div>
+    <nav class="topbar-actions" aria-label="主导航">
+      <button id="auditView" aria-pressed="true">审核工作台</button>
+      <button id="libraryView" aria-pressed="false">收藏与跟踪</button>
+      <button id="assumptionsView" aria-pressed="false">个人假设</button>
+    </nav>
+    <div class="toolbar-end"><button id="backToActive" class="btn-gold-outline btn-sm" hidden>返回进行中的审核</button>
+      <button id="newAudit" class="btn-ghost btn-sm" hidden>← 新建审核</button>
+      <button id="openHistory" class="btn-ghost btn-sm">历史</button>
+      <button id="openSettings" class="settings-icon" aria-label="设置" title="设置">⚙</button></div>
+  </div></header>
+  <p id="upgradeAlert" role="alert" hidden>收藏库正在升级，请关闭此工作台的其他旧标签页。</p>
+  <div id="status" role="status"></div>
+  <main id="workspace">
+    <section id="home"><div class="home-title"><div><h1>投研审核工作台</h1>
+      <p>拆解研报的核心推导，核验薄弱环节，把值得跟踪的观点留存下来。</p></div>
+      <button type="button" id="demoBtn" class="link-btn">查看示例报告 ↗</button></div>
+      <form id="form">
+        <section id="dropZone" aria-label="导入审核材料">
+          <div id="importError" role="alert" hidden><span></span><button type="button" aria-label="关闭读取错误">×</button></div>
+          <div id="initialRead" hidden><div class="read-meter" aria-hidden="true"></div><strong>正在读取文档</strong>
+            <p id="readFile" role="status"></p><p class="fine">正在提取正文，扫描页和截图需要 OCR 识别。完成后可核对全文。</p>
+            <button id="cancelRead" class="btn-ghost" type="button">取消读取</button></div>
+          <div id="dropIntro"><div class="paper-icon" aria-hidden="true">↥</div><h2>将研报或截图拖到这里</h2>
+            <p>支持 PDF、Word、TXT、Markdown 和图片，也可在本页直接粘贴。</p></div>
+          <div class="import-actions" id="importActions"><label id="chooseFile" class="btn-gold-outline file-btn">选择文件<input type="file" id="textFile" multiple accept=".pdf,.docx,.doc,.txt,.md,.markdown,image/*"></label>
+            <label class="btn-gold-outline file-btn" id="addLabel" hidden>继续添加<input type="file" id="addFiles" multiple accept=".pdf,.docx,.doc,.txt,.md,.markdown,image/*"></label>
+            <button type="button" class="link-btn" id="clearMaterial" hidden>清空材料</button>
+            <label class="btn-ghost file-btn">上传图片<input type="file" id="imageFiles" multiple accept="image/*,.heic,.heif,.tif,.tiff"></label>
+            <button type="button" id="enterText" class="link-btn">直接粘贴/输入文本</button></div>
+          <div id="material" hidden><div class="section-title"><label for="report">确认审核材料</label><span class="fine" id="materialSummary"></span></div>
+            <div id="sourceChips" class="chips" aria-label="材料来源"></div>
+            <div id="sparseWarning" role="status" hidden></div>
+            <div class="preview-tools"><span class="fine"><span id="draftSource"></span><span id="charCount">正文 0 字</span><span id="imageCount"></span><span id="previewNote"></span></span>
+              <button type="button" class="link-btn" id="expandDraft" aria-expanded="false" aria-controls="report">展开编辑</button></div>
+            <textarea id="report" placeholder="粘贴或编辑研报正文…"></textarea>
+            <div id="imagePreviews" hidden><div id="previewList"></div>
+              <button type="button" id="clearPreviews" class="link-btn">清除预览</button></div></div>
+          <p id="externalImages" role="status" hidden></p><p id="fileStatus" role="status" class="fine"></p>
+        </section>
+        <div class="form-actions" id="auditActions" hidden><span id="pendingHint" role="status" hidden>等待文件读取完成…</span><button id="start" class="btn-gold" type="submit" value="quick">开始审核（Cmd+Enter）</button>
+          <button id="deepStart" class="btn-ghost" type="submit" value="deep">深度审核</button></div>
+        <p id="disclosure" class="fine"></p>
+      </form>
+      <section class="recent"><div class="section-title"><h2>最近审核</h2><button id="allHistory" class="link-btn">全部历史 →</button></div><div id="recentList"></div></section>
+    </section>
+    <article id="result" hidden></article>
+  </main>
+  <dialog id="historyDrawer" class="drawer" aria-labelledby="historyTitle">
+    <header class="dialog-head"><h2 id="historyTitle">审核历史 <small id="runCount">0</small></h2><button data-close class="btn-ghost btn-sm">关闭</button></header>
+    <div class="field-row"><input type="search" id="historySearch" aria-label="搜索审核" placeholder="搜索标题或正文">
+      <select id="historyFilter" aria-label="筛选审核"><option value="">全部状态</option><option value="complete">已完成</option><option value="unfinished">未完成</option></select></div>
+    <p id="historyStatus" role="status"></p><div id="historyList" class="history-cards"></div><div class="archive-actions">
+      <button id="resume" class="btn-gold-outline btn-sm" hidden>继续未完成的审核</button>
+      <button id="download" class="btn-ghost btn-sm" disabled>导出当前 JSON</button>
+      <button id="deleteRun" class="btn-danger-outline btn-sm" hidden>删除当前审核</button></div>
+    <label class="field">只读预览单份审核 JSON<input type="file" id="previewFile" accept=".json"></label>
+  </dialog>
+  <dialog id="settings" aria-labelledby="settingsTitle"><header class="dialog-head"><h2 id="settingsTitle">工作台设置</h2><button data-close class="btn-ghost btn-sm">完成</button></header>
+    <label class="field">模型来源<select id="provider"><option value="deepseek" selected>DeepSeek 官方 API</option><option value="api">其他 OpenAI 兼容 API / 本地模型</option></select></label>
+    <div><label id="baseField" class="field">服务 Base URL<input id="base" type="url" placeholder="http://localhost:11434/v1"></label>
+      <label class="field" id="customModel">默认模型<input id="model" placeholder="模型名称"></label>
+      <label class="field" id="deepModelField">DeepSeek 模型<select id="deepModel"><option>deepseek-flash</option><option>deepseek-v4-pro</option>
+      <option value="deepseek-chat">deepseek-chat（历史别名）</option><option value="deepseek-reasoner">deepseek-reasoner（历史别名）</option></select></label>
+      <label class="field">API Key（仅当前页面）<input id="key" type="password" autocomplete="off"></label>
+      <details class="sub-details" id="roleOptions"><summary>分角色模型</summary><div class="role-grid" id="roles"></div></details></div>
+    <p id="destination" class="fine"></p>
+    <details class="sub-details"><summary>整库备份与恢复</summary><div class="sub-details-body"><button id="backup" class="btn-ghost btn-sm">备份审核、收藏与跟踪</button>
+      <label class="field">恢复工作台备份<input id="importFile" type="file" accept=".json"></label></div></details>
+          <details class="sub-details">
+            <summary>从旧版备份取出研报正文</summary>
+            <div class="sub-details-body">
+              <label class="field">
+                <span>选择旧版知识库备份（只读研报正文）</span>
+                <input type="file" id="legacyFile" accept=".json">
+              </label>
+              <label class="field">
+                <span>研报条目</span>
+                <select id="legacyReports" disabled><option value="">请先选择备份文件</option></select>
+              </label>
+            </div>
+          </details>
+
+
+    <label class="dev-setting"><input id="developer" type="checkbox"> 开发者模式</label><p id="settingsStatus" role="status"></p>
+  </dialog>
+  <main id="library" hidden class="library-view" aria-label="收藏与跟踪">
+    <header class="library-head"><h2>收藏与跟踪</h2>
+      <label>查看 <select id="libraryFilter"><option value="active">全部条目</option><option value="due">待复核</option><option value="tracked">持续跟踪</option><option value="saved">仅收藏</option><option value="archived">已归档</option></select></label>
+    </header>
+    <p id="libraryStatus" role="status"></p>
+    <div id="libraryList"></div>
+  </main>
+  <main id="assumptions" hidden class="library-view" aria-label="个人假设库">
+    <header class="library-head">
+      <h2>个人假设库</h2>
+      <div class="library-tools">
+        <label>查看 <select id="assumptionsFilter"><option value="active_all">全部未归档</option><option value="active">生效中</option><option value="uncertain">存疑复核中</option><option value="falsified">已证伪</option><option value="archived">已归档</option></select></label>
+        <button type="button" id="newAssumptionBtn" class="btn-gold btn-sm">新建个人假设</button>
+      </div>
+    </header>
+    <p class="fine">记录你的长期投研假设、核心依据与证伪条件；在推导逻辑图中引用后可随时反查哪些历史研报依赖了该假设。</p>
+    <p id="assumptionsStatus" role="status"></p>
+    <div id="assumptionsList"></div>
+  </main>
+
+  <script type="module" src="./ui.mjs"></script>
+  <dialog id="previewDialog" aria-labelledby="previewTitle">
+    <header><strong id="previewTitle"></strong>
+      <label>缩放 <select id="previewZoom"><option value="fit">适合宽度</option><option value="1">100%</option><option value="2">200%</option></select></label>
+      <button type="button" id="closePreview" class="btn-ghost btn-sm">关闭</button>
+    </header>
+    <div class="preview-scroll"><img id="previewImage" alt="导入图片首帧"></div>
+  </dialog>
+</body>
+</html>

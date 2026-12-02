@@ -1,0 +1,9 @@
+{
+  "ms": 1000,
+  "rssMiB": 230,
+  "checks": {
+    "performance": [
+      "PASS CIT-06"
+    ]
+  }
+}

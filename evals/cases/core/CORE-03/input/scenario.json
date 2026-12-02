@@ -1,0 +1,6 @@
+{
+  "generators": [
+    "evals/library-browser.py",
+    "evals/assumptions-browser.py"
+  ]
+}

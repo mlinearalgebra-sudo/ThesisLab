@@ -1,0 +1,12 @@
+{
+  "id": "PDF-01",
+  "scenario": "中文英文混排的文字、扫描、混合 PDF",
+  "priority": "required",
+  "runtime": "macOS",
+  "input": "input/scenario.json",
+  "expected": "expected.json",
+  "fixtures": [],
+  "jobs": [
+    "document"
+  ]
+}

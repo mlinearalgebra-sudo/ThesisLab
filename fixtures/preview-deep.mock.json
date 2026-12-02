@@ -1,0 +1,702 @@
+{
+  "id": "3504f937-f8dd-4429-9686-7aa91b856e81",
+  "createdAt": "2026-11-26T15:00:00.000Z",
+  "mode": "deep",
+  "report": "仓储笔记（合成测试）\n本周运输费上涨，但两处样本仓库的成交报价仍持平。逆风中的抗跌可列为观察项，还不能据此认定趋势反转。\n样本没有覆盖港口仓库。等后续到货和报价一起更新，再决定是否扩大采购。\n成交单从40笔增加到44笔，增幅约为9%。因此可以确定，全国全部新增需求都来自长期买家。",
+  "provider": "mock",
+  "maxCalls": 8,
+  "models": {
+    "advocate": "mock-handwritten",
+    "challenger": "mock-handwritten",
+    "advocate_reply": "mock-handwritten",
+    "challenger_reply": "mock-handwritten",
+    "judge": "mock-handwritten",
+    "curator": "mock-handwritten"
+  },
+  "rubric": {
+    "version": "decision-value-candidate.1",
+    "status": "candidate",
+    "bands": [
+      "0–2 根本缺陷或严重误导",
+      "2–4 主要是罗列或主观叙事",
+      "4–6 局部有参考价值，重要判断有不足",
+      "6–8 可信的实务框架，容许局部缺陷",
+      "8–9 明显改善判断，主要论证可信",
+      "9–10 在当时信息条件下研究价值极高"
+    ],
+    "dimensions": [
+      [
+        "decision",
+        "决策价值与判断增量",
+        25,
+        "无增量的两头堵 / 给出有用条件或观望理由 / 显著缩小决策范围"
+      ],
+      [
+        "logic",
+        "逻辑传导与解释力",
+        20,
+        "结论与机制矛盾 / 主要传导可解释 / 能辨别并列因素及竞争解释"
+      ],
+      [
+        "update",
+        "判断更新与失效机制",
+        20,
+        "判断对任何结果均不变 / 有可观察的更新依据 / 明确不同信息将如何调整判断"
+      ],
+      [
+        "pricing",
+        "定价预期、赔率与市场结构",
+        15,
+        "混淆基本面与价格 / 说明有关的定价预期 / 结合情景和市场结构解释赔率"
+      ],
+      [
+        "evidence",
+        "证据质量与归因可信度",
+        20,
+        "推测冒充事实 / 结论强度与可得证据相称 / 有辨识力的证据支持主要归因"
+      ]
+    ]
+  },
+  "promptVersion": "research-review-candidate.2",
+  "flowVersion": "one-cross-round.1",
+  "status": "complete",
+  "attempts": [
+    {
+      "stage": "advocate",
+      "model": "mock-handwritten",
+      "startedAt": "2026-11-26T15:00:00.000Z",
+      "status": "ok",
+      "usage": null,
+      "elapsedMs": 0,
+      "actualModel": "mock-handwritten",
+      "output": {
+        "claims": [
+          {
+            "assessment": "作者要回答的是运费上涨背景下仓储价格是否出现反转、是否应扩大采购。推导链为：逆风中报价持平 → 列为观察项而非反转 → 样本有缺口 → 待数据更新再定采购。结论强度与证据相称。",
+            "quote": "逆风中的抗跌可列为观察项，还不能据此认定趋势反转。"
+          },
+          {
+            "assessment": "作者主动披露样本缺口，并把采购决策挂钩到可观察的更新条件，这是一条有决策价值的条件框架。",
+            "quote": "样本没有覆盖港口仓库。等后续到货和报价一起更新，再决定是否扩大采购。"
+          },
+          {
+            "assessment": "成交笔数归因一段属于原文硬伤，辩护方不为其补证；但它与前两段的观望框架相互独立，不应连带否定。",
+            "quote": "因此可以确定，全国全部新增需求都来自长期买家。"
+          }
+        ]
+      },
+      "checked": {
+        "locations": [
+          {
+            "quote": "逆风中的抗跌可列为观察项，还不能据此认定趋势反转。",
+            "start": 35,
+            "end": 60
+          },
+          {
+            "quote": "样本没有覆盖港口仓库。等后续到货和报价一起更新，再决定是否扩大采购。",
+            "start": 61,
+            "end": 95
+          },
+          {
+            "quote": "因此可以确定，全国全部新增需求都来自长期买家。",
+            "start": 117,
+            "end": 140
+          }
+        ]
+      }
+    },
+    {
+      "stage": "challenger",
+      "model": "mock-handwritten",
+      "startedAt": "2026-11-26T15:00:01.000Z",
+      "status": "ok",
+      "usage": null,
+      "elapsedMs": 0,
+      "actualModel": "mock-handwritten",
+      "output": {
+        "claims": [
+          {
+            "assessment": "40 到 44 笔的增幅应为 10%，原文写约 9%，属于算术误差，方向不变。",
+            "quote": "成交单从40笔增加到44笔，增幅约为9%。"
+          },
+          {
+            "assessment": "成交笔数不等于需求量，样本仓库无法外推全国，原文也没有任何买家结构数据，“全部来自长期买家”的确定性归因无法从文内证据推出。",
+            "quote": "因此可以确定，全国全部新增需求都来自长期买家。"
+          },
+          {
+            "assessment": "两处样本仓库报价持平可能来自报价粘性或成交稀疏，竞争解释未被讨论；但作者已降格为观察项，影响有限。",
+            "quote": "本周运输费上涨，但两处样本仓库的成交报价仍持平。"
+          }
+        ]
+      },
+      "checked": {
+        "locations": [
+          {
+            "quote": "成交单从40笔增加到44笔，增幅约为9%。",
+            "start": 96,
+            "end": 117
+          },
+          {
+            "quote": "因此可以确定，全国全部新增需求都来自长期买家。",
+            "start": 117,
+            "end": 140
+          },
+          {
+            "quote": "本周运输费上涨，但两处样本仓库的成交报价仍持平。",
+            "start": 11,
+            "end": 35
+          }
+        ]
+      }
+    },
+    {
+      "stage": "advocate_reply",
+      "model": "mock-handwritten",
+      "startedAt": "2026-11-26T15:00:02.000Z",
+      "status": "ok",
+      "usage": null,
+      "elapsedMs": 0,
+      "actualModel": "mock-handwritten",
+      "output": {
+        "responses": [
+          {
+            "position": "retain",
+            "assessment": "接受全国归因缺陷，但其影响限于需求来源判断，不改变观望与复核采购的主结论，重要性应为重大而非根本。",
+            "quote": "等后续到货和报价一起更新，再决定是否扩大采购。"
+          },
+          {
+            "position": "revise",
+            "assessment": "报价粘性的竞争解释成立，修正为：抗跌信号需与成交量一起观察。",
+            "quote": "逆风中的抗跌可列为观察项"
+          }
+        ]
+      },
+      "checked": {
+        "locations": [
+          {
+            "quote": "等后续到货和报价一起更新，再决定是否扩大采购。",
+            "start": 72,
+            "end": 95
+          },
+          {
+            "quote": "逆风中的抗跌可列为观察项",
+            "start": 35,
+            "end": 47
+          }
+        ]
+      }
+    },
+    {
+      "stage": "challenger_reply",
+      "model": "mock-handwritten",
+      "startedAt": "2026-11-26T15:00:03.000Z",
+      "status": "ok",
+      "usage": null,
+      "elapsedMs": 0,
+      "actualModel": "mock-handwritten",
+      "output": {
+        "responses": [
+          {
+            "position": "retain",
+            "assessment": "辩护者对观望框架的评价合理，未高估。",
+            "quote": "还不能据此认定趋势反转。"
+          },
+          {
+            "position": "unresolved",
+            "assessment": "全国归因若被读者用于采购决策，可能实质影响判断；其重要性在重大与根本之间仍有争议。",
+            "quote": "因此可以确定，全国全部新增需求都来自长期买家。"
+          }
+        ]
+      },
+      "checked": {
+        "locations": [
+          {
+            "quote": "还不能据此认定趋势反转。",
+            "start": 48,
+            "end": 60
+          },
+          {
+            "quote": "因此可以确定，全国全部新增需求都来自长期买家。",
+            "start": 117,
+            "end": 140
+          }
+        ]
+      }
+    },
+    {
+      "stage": "judge",
+      "model": "mock-handwritten",
+      "startedAt": "2026-11-26T15:00:04.000Z",
+      "status": "ok",
+      "usage": null,
+      "elapsedMs": 0,
+      "actualModel": "mock-handwritten",
+      "output": {
+        "brief": {
+          "question": "运费上涨的逆风中，仓储价格是否已经企稳反转，现在是否应扩大采购？",
+          "thesis": "两处样本仓库报价在逆风中持平，值得列为观察项，但不足以认定趋势反转；采购扩张应等港口仓库等数据更新后再定。作者另断言全国新增需求全部来自长期买家。",
+          "stance": "观望：暂不扩大采购，待到货与报价共同更新后复核。",
+          "quote": "逆风中的抗跌可列为观察项，还不能据此认定趋势反转。",
+          "bottom_line": "观望框架与采购复核条件可以采信；“全国新增需求全部来自长期买家”缺乏文内证据，应从决策依据中剔除。"
+        },
+        "author_theses": [
+          {
+            "assessment": "运费上涨期间样本仓库报价持平，可视为价格韧性的观察信号，但尚不构成反转。",
+            "quote": "本周运输费上涨，但两处样本仓库的成交报价仍持平。逆风中的抗跌可列为观察项，还不能据此认定趋势反转。"
+          },
+          {
+            "assessment": "样本未覆盖港口仓库，采购扩张需等待到货与报价更新。",
+            "quote": "样本没有覆盖港口仓库。等后续到货和报价一起更新，再决定是否扩大采购。"
+          },
+          {
+            "assessment": "成交笔数增加被用来断言全国新增需求全部来自长期买家。",
+            "quote": "成交单从40笔增加到44笔，增幅约为9%。因此可以确定，全国全部新增需求都来自长期买家。"
+          }
+        ],
+        "logic": [
+          {
+            "id": "L1",
+            "role": "evidence",
+            "claim": "运费上涨期间，两处样本仓库的成交报价持平",
+            "origin": "author",
+            "quote": "本周运输费上涨，但两处样本仓库的成交报价仍持平。",
+            "from": [],
+            "reliability": "unverified",
+            "reason": "市场数据未独立核验；报价持平也可能来自报价粘性或成交稀疏。",
+            "findingIds": [
+              "F5"
+            ]
+          },
+          {
+            "id": "L2",
+            "role": "assumption",
+            "claim": "两处样本仓库的报价能大致反映所关注市场的价格状态",
+            "origin": "model",
+            "quote": null,
+            "from": [],
+            "reliability": "questionable",
+            "reason": "作者自己披露样本不含港口仓库，代表性有限，这是推导依赖却未写明的前提。",
+            "findingIds": [
+              "F5"
+            ]
+          },
+          {
+            "id": "L3",
+            "role": "inference",
+            "claim": "逆风中的抗跌值得列为观察项，但不能认定趋势反转",
+            "origin": "author",
+            "quote": "逆风中的抗跌可列为观察项，还不能据此认定趋势反转。",
+            "from": [
+              "L1",
+              "L2"
+            ],
+            "reliability": "solid",
+            "reason": "推断强度被主动降格为观察项，与局部证据相称，区分了见底与反转。",
+            "findingIds": [
+              "F1"
+            ]
+          },
+          {
+            "id": "L4",
+            "role": "evidence",
+            "claim": "样本没有覆盖港口仓库",
+            "origin": "author",
+            "quote": "样本没有覆盖港口仓库。",
+            "from": [],
+            "reliability": "solid",
+            "reason": "作者自我披露的样本边界，可直接采信。",
+            "findingIds": [
+              "F2"
+            ]
+          },
+          {
+            "id": "L5",
+            "role": "condition",
+            "claim": "等后续到货与报价一起更新后再复核",
+            "origin": "author",
+            "quote": "等后续到货和报价一起更新",
+            "from": [
+              "L4"
+            ],
+            "reliability": "solid",
+            "reason": "给出了可观察的更新条件；不同数据组合将如何改变判断未展开。",
+            "findingIds": [
+              "F2",
+              "F6"
+            ]
+          },
+          {
+            "id": "L6",
+            "role": "conclusion",
+            "claim": "暂不扩大采购，待复核后再决定",
+            "origin": "author",
+            "quote": "再决定是否扩大采购。",
+            "from": [
+              "L3",
+              "L5"
+            ],
+            "reliability": "solid",
+            "reason": "观望结论由观察项与更新条件共同支撑，是合理的条件性决策。",
+            "findingIds": [
+              "F1",
+              "F2"
+            ]
+          },
+          {
+            "id": "L7",
+            "role": "evidence",
+            "claim": "成交单由 40 笔增至 44 笔，作者称增幅约 9%",
+            "origin": "author",
+            "quote": "成交单从40笔增加到44笔，增幅约为9%。",
+            "from": [],
+            "reliability": "questionable",
+            "reason": "按原文数字增幅应为 10%，存在轻微算术误差；笔数本身未核验。",
+            "findingIds": [
+              "F3"
+            ]
+          },
+          {
+            "id": "L8",
+            "role": "assumption",
+            "claim": "成交笔数增加等同于需求增加，且样本可外推至全国",
+            "origin": "model",
+            "quote": null,
+            "from": [],
+            "reliability": "broken",
+            "reason": "笔数不等于需求量，样本也明确未覆盖港口，外推全国没有依据。",
+            "findingIds": [
+              "F4"
+            ]
+          },
+          {
+            "id": "L9",
+            "role": "conclusion",
+            "claim": "全国全部新增需求都来自长期买家",
+            "origin": "author",
+            "quote": "因此可以确定，全国全部新增需求都来自长期买家。",
+            "from": [
+              "L7",
+              "L8"
+            ],
+            "reliability": "broken",
+            "reason": "原文没有任何买家结构数据，“全部”“可以确定”的强度远超证据，推导断裂。",
+            "findingIds": [
+              "F4"
+            ]
+          }
+        ],
+        "findings": [
+          {
+            "id": "F1",
+            "kind": "valuable_contribution",
+            "assessment": "把逆风中的报价持平列为观察项，并明确不等于趋势反转，区分了见底与反转。",
+            "quote": "逆风中的抗跌可列为观察项，还不能据此认定趋势反转。",
+            "materiality": null,
+            "impact": "提供可跨资产复用的观察方法，避免过早按反转扩大采购。"
+          },
+          {
+            "id": "F2",
+            "kind": "valuable_contribution",
+            "assessment": "主动披露样本缺口，并把采购决策挂钩到可观察的更新条件。",
+            "quote": "样本没有覆盖港口仓库。等后续到货和报价一起更新，再决定是否扩大采购。",
+            "materiality": null,
+            "impact": "将当前判断收窄为暂缓扩大采购，并明确何时重新评估。"
+          },
+          {
+            "id": "F3",
+            "kind": "confirmed_defect",
+            "assessment": "40 到 44 笔的增幅应为 10%，原文写约 9%。",
+            "quote": "成交单从40笔增加到44笔，增幅约为9%。",
+            "materiality": "minor",
+            "impact": "修正数值即可，方向不变，不影响采购复核安排。"
+          },
+          {
+            "id": "F4",
+            "kind": "confirmed_defect",
+            "assessment": "以样本成交笔数断言全国全部新增需求来自长期买家，缺少从笔数到需求、从样本到全国、从成交到买家类别的任何论证。",
+            "quote": "因此可以确定，全国全部新增需求都来自长期买家。",
+            "materiality": "major",
+            "impact": "该归因不能作为扩大采购或判断需求结构的依据；观望主结论不受影响。"
+          },
+          {
+            "id": "F5",
+            "kind": "potential_weakness",
+            "assessment": "报价持平可能来自报价粘性或成交稀疏，原文未讨论这一竞争解释，待核验。",
+            "quote": "两处样本仓库的成交报价仍持平。",
+            "materiality": "moderate",
+            "impact": "削弱抗跌信号的强度，需结合成交量判断。"
+          },
+          {
+            "id": "F6",
+            "kind": "improvement_suggestion",
+            "assessment": "可补充港口仓库报价与买家结构数据，并说明不同数据组合下采购判断如何调整。",
+            "quote": "等后续到货和报价一起更新，再决定是否扩大采购。",
+            "materiality": null,
+            "impact": "使更新条件从“何时复核”细化到“如何调整”。"
+          }
+        ],
+        "dimensions": [
+          {
+            "key": "decision",
+            "status": "scored",
+            "score": 7,
+            "reason": "给出暂缓扩大采购的理由与复核时点，能直接指导当前行动；全国需求归因不可用，限制了更大范围的判断价值。",
+            "quotes": [
+              "等后续到货和报价一起更新，再决定是否扩大采购。"
+            ],
+            "findingIds": [
+              "F1",
+              "F2",
+              "F4"
+            ]
+          },
+          {
+            "key": "logic",
+            "status": "scored",
+            "score": 5.5,
+            "reason": "观望链条边界清楚；需求归因链条断裂，存在从笔数到需求、从样本到全国的两处跳跃。",
+            "quotes": [
+              "逆风中的抗跌可列为观察项，还不能据此认定趋势反转。",
+              "因此可以确定，全国全部新增需求都来自长期买家。"
+            ],
+            "findingIds": [
+              "F4"
+            ]
+          },
+          {
+            "key": "update",
+            "status": "scored",
+            "score": 7,
+            "reason": "到货与报价共同更新是可观察的复核条件，但不同结果如何调整判断未展开。",
+            "quotes": [
+              "等后续到货和报价一起更新"
+            ],
+            "findingIds": [
+              "F2",
+              "F6"
+            ]
+          },
+          {
+            "key": "pricing",
+            "status": "not_applicable",
+            "score": null,
+            "reason": "笔记聚焦现货采购节奏，不涉及资产定价预期与赔率，本维度不适用。",
+            "quotes": [],
+            "findingIds": []
+          },
+          {
+            "key": "evidence",
+            "status": "scored",
+            "score": 4.5,
+            "reason": "报价观察与结论强度相称；需求归因属于推测冒充事实，且存在轻微算术误差。",
+            "quotes": [
+              "成交单从40笔增加到44笔，增幅约为9%。"
+            ],
+            "findingIds": [
+              "F3",
+              "F4",
+              "F5"
+            ]
+          }
+        ],
+        "disagreements": [
+          "全国需求归因若被读者直接用于采购，影响可能接近根本；本次按重大处理，因观望主结论不依赖该归因。"
+        ]
+      },
+      "checked": {
+        "locations": [
+          {
+            "quote": "本周运输费上涨，但两处样本仓库的成交报价仍持平。逆风中的抗跌可列为观察项，还不能据此认定趋势反转。",
+            "start": 11,
+            "end": 60
+          },
+          {
+            "quote": "样本没有覆盖港口仓库。等后续到货和报价一起更新，再决定是否扩大采购。",
+            "start": 61,
+            "end": 95
+          },
+          {
+            "quote": "成交单从40笔增加到44笔，增幅约为9%。因此可以确定，全国全部新增需求都来自长期买家。",
+            "start": 96,
+            "end": 140
+          },
+          {
+            "quote": "逆风中的抗跌可列为观察项，还不能据此认定趋势反转。",
+            "start": 35,
+            "end": 60
+          },
+          {
+            "quote": "样本没有覆盖港口仓库。等后续到货和报价一起更新，再决定是否扩大采购。",
+            "start": 61,
+            "end": 95
+          },
+          {
+            "quote": "成交单从40笔增加到44笔，增幅约为9%。",
+            "start": 96,
+            "end": 117
+          },
+          {
+            "quote": "因此可以确定，全国全部新增需求都来自长期买家。",
+            "start": 117,
+            "end": 140
+          },
+          {
+            "quote": "两处样本仓库的成交报价仍持平。",
+            "start": 20,
+            "end": 35
+          },
+          {
+            "quote": "等后续到货和报价一起更新，再决定是否扩大采购。",
+            "start": 72,
+            "end": 95
+          },
+          {
+            "quote": "逆风中的抗跌可列为观察项，还不能据此认定趋势反转。",
+            "start": 35,
+            "end": 60
+          },
+          {
+            "quote": "本周运输费上涨，但两处样本仓库的成交报价仍持平。",
+            "start": 11,
+            "end": 35
+          },
+          {
+            "quote": "逆风中的抗跌可列为观察项，还不能据此认定趋势反转。",
+            "start": 35,
+            "end": 60
+          },
+          {
+            "quote": "样本没有覆盖港口仓库。",
+            "start": 61,
+            "end": 72
+          },
+          {
+            "quote": "等后续到货和报价一起更新",
+            "start": 72,
+            "end": 84
+          },
+          {
+            "quote": "再决定是否扩大采购。",
+            "start": 85,
+            "end": 95
+          },
+          {
+            "quote": "成交单从40笔增加到44笔，增幅约为9%。",
+            "start": 96,
+            "end": 117
+          },
+          {
+            "quote": "因此可以确定，全国全部新增需求都来自长期买家。",
+            "start": 117,
+            "end": 140
+          },
+          {
+            "quote": "等后续到货和报价一起更新，再决定是否扩大采购。",
+            "start": 72,
+            "end": 95
+          },
+          {
+            "quote": "逆风中的抗跌可列为观察项，还不能据此认定趋势反转。",
+            "start": 35,
+            "end": 60
+          },
+          {
+            "quote": "因此可以确定，全国全部新增需求都来自长期买家。",
+            "start": 117,
+            "end": 140
+          },
+          {
+            "quote": "等后续到货和报价一起更新",
+            "start": 72,
+            "end": 84
+          },
+          {
+            "quote": "成交单从40笔增加到44笔，增幅约为9%。",
+            "start": 96,
+            "end": 117
+          }
+        ],
+        "overall": 6.1,
+        "status": "scored",
+        "effectiveWeights": [
+          {
+            "key": "decision",
+            "weight": 0.29411764705882354
+          },
+          {
+            "key": "logic",
+            "weight": 0.23529411764705882
+          },
+          {
+            "key": "update",
+            "weight": 0.23529411764705882
+          },
+          {
+            "key": "evidence",
+            "weight": 0.23529411764705882
+          }
+        ]
+      }
+    },
+    {
+      "stage": "curator",
+      "model": "mock-handwritten",
+      "startedAt": "2026-11-26T15:00:05.000Z",
+      "status": "ok",
+      "usage": null,
+      "elapsedMs": 0,
+      "actualModel": "mock-handwritten",
+      "output": {
+        "candidates": [
+          {
+            "type": "research_method",
+            "claim": "逆风中的抗跌可作为观察信号，但需与趋势反转区分",
+            "quote": "逆风中的抗跌可列为观察项，还不能据此认定趋势反转。",
+            "conditions": [
+              "还不能据此认定趋势反转。"
+            ],
+            "inferences": [
+              "应同时观察成交量，排除报价粘性造成的假抗跌。"
+            ]
+          },
+          {
+            "type": "trading_principle",
+            "claim": "样本未覆盖关键渠道时，推迟扩大头寸，待补齐数据后复核",
+            "quote": "样本没有覆盖港口仓库。等后续到货和报价一起更新，再决定是否扩大采购。",
+            "conditions": [
+              "等后续到货和报价一起更新"
+            ],
+            "inferences": [
+              "可预先写明不同数据组合下的加仓、维持与放弃条件。"
+            ]
+          }
+        ]
+      },
+      "checked": {
+        "locations": [
+          {
+            "quote": "逆风中的抗跌可列为观察项，还不能据此认定趋势反转。",
+            "start": 35,
+            "end": 60
+          },
+          {
+            "quote": "还不能据此认定趋势反转。",
+            "start": 48,
+            "end": 60
+          },
+          {
+            "quote": "样本没有覆盖港口仓库。等后续到货和报价一起更新，再决定是否扩大采购。",
+            "start": 61,
+            "end": 95
+          },
+          {
+            "quote": "等后续到货和报价一起更新",
+            "start": 72,
+            "end": 84
+          }
+        ]
+      }
+    }
+  ],
+  "note": "手写模拟输出，仅供界面预览，不是模型结果。"
+}

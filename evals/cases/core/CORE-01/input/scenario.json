@@ -1,0 +1,8 @@
+{
+  "generators": [
+    "evals/workbench-browser.py",
+    "evals/citation-browser.py",
+    "evals/public-origin.py",
+    "evals/history_compat.py"
+  ]
+}

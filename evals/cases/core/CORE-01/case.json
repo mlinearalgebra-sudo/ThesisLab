@@ -1,0 +1,16 @@
+{
+  "id": "CORE-01",
+  "scenario": "两种 API 设置、Key 生命周期、流式响应、纯静态页面与本机导入",
+  "priority": "required",
+  "runtime": "macOS",
+  "input": "input/scenario.json",
+  "expected": "expected.json",
+  "fixtures": [
+    "fixtures/preview-quick.mock.json"
+  ],
+  "jobs": [
+    "workbench",
+    "providers",
+    "origin"
+  ]
+}

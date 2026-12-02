@@ -1,0 +1,15 @@
+{
+  "provider": "api",
+  "checks": {
+    "workbench": [
+      "PASS · static detection"
+    ],
+    "providers": [
+      "PASS CORE-01"
+    ],
+    "origin": [
+      "PASS import origins",
+      "PASS historical reuse on local import service"
+    ]
+  }
+}

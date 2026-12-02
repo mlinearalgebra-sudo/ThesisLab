@@ -1,0 +1,13 @@
+{
+  "id": "PDF-03",
+  "scenario": "页数、字节数边界、原生超时及清理",
+  "priority": "required",
+  "runtime": "macOS",
+  "input": "input/scenario.json",
+  "expected": "expected.json",
+  "fixtures": [],
+  "jobs": [
+    "pdf-limits",
+    "document"
+  ]
+}

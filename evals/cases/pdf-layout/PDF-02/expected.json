@@ -1,0 +1,25 @@
+{
+  "retain": [
+    "1. 样本",
+    "1.5%",
+    "-2.75",
+    "+3.25",
+    "FY27",
+    "证据",
+    "执行",
+    "证",
+    "执"
+  ],
+  "remove": [
+    "Synthetic folio",
+    "Synthetic header"
+  ],
+  "checks": {
+    "pdf-noise": [
+      "PASS layout"
+    ],
+    "document": [
+      "PASS temporary file cleanup"
+    ]
+  }
+}

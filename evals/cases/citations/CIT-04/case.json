@@ -1,0 +1,12 @@
+{
+  "id": "CIT-04",
+  "scenario": "独立引文比率、去重及续跑",
+  "priority": "required",
+  "runtime": "Node.js",
+  "input": "input/scenario.json",
+  "expected": "expected.json",
+  "fixtures": [],
+  "jobs": [
+    "rates"
+  ]
+}

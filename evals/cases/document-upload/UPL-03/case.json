@@ -1,0 +1,14 @@
+{
+  "id": "UPL-03",
+  "scenario": "追加、撤销、乱序和重复提交",
+  "priority": "required",
+  "runtime": "macOS",
+  "input": "input/scenario.json",
+  "expected": "expected.json",
+  "fixtures": [
+    "fixtures/preview-quick.mock.json"
+  ],
+  "jobs": [
+    "workbench"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "UPL-02",
+  "scenario": "损坏、空白、超时及重试",
+  "priority": "required",
+  "runtime": "macOS",
+  "input": "input/scenario.json",
+  "expected": "expected.json",
+  "fixtures": [
+    "fixtures/preview-quick.mock.json"
+  ],
+  "jobs": [
+    "workbench"
+  ]
+}
