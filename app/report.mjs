@@ -77,18 +77,55 @@ export function mainChain(nodes = []) {
   return path.slice(-5);
 }
 
-function createSourceViewer(report) {
+function createSourceViewer(report, images = []) {
   const textEl = h('div.source-text');
   const noteEl = h('span.source-note.mono');
+  const figures = new Map();
+  const gallery = images.length ? h('div.source-images', null,
+    h('div.source-images-head', null, h('strong', null, `附带图片（${images.length} 张）`), h('span.fine', null, '点击图片可新开缩放对照')),
+    h('div.source-fig-list', null, images.map((img, i) => {
+      const fig = h('figure.source-fig', {dataset:{imageIndex:String(i)}},
+        h('figcaption', null, h('span.mono.fig-tag', null, '图' + (i + 1)), ' ', img.name || ('附图 ' + (i + 1))),
+        h('img', {src: img.dataUrl, alt: img.name || ('图' + (i + 1)), onclick: () => {
+          const dialog = document.querySelector('#previewDialog');
+          const previewImg = document.querySelector('#previewImage');
+          const title = document.querySelector('#previewTitle');
+          const zoom = document.querySelector('#previewZoom');
+          if (dialog && previewImg) {
+            if (title) title.textContent = `图${i + 1} · ${img.name || '附图'}`;
+            if (zoom) zoom.value = 'fit';
+            previewImg.src = img.dataUrl;
+            dialog.showModal();
+          }
+        }}));
+      figures.set(i, fig);
+      return fig;
+    }))) : null;
   const box = h('dialog.drawer.source-panel', {id:'sec-source', 'aria-labelledby':'sourceTitle'},
-    h('header.dialog-head', null, h('h2', {id:'sourceTitle'}, '原文对照'),
+    h('header.dialog-head', null, h('h2', {id:'sourceTitle'}, images.length ? '原文与附图对照' : '原文对照'),
       h('button.btn-ghost.btn-sm', {type:'button', onclick:() => box.close()}, '关闭')),
-    h('div.source-tools', null, noteEl, h('button.link-btn', {type:'button', onclick:() => renderText(null)}, '清除高亮')), textEl);
+    h('div.source-tools', null, noteEl, h('button.link-btn', {type:'button', onclick:() => renderText(null)}, '清除高亮')),
+    gallery,
+    report.trim() ? textEl : null);
   function renderText(loc) {
+    figures.forEach(f => f.classList.remove('active-image'));
     textEl.replaceChildren();
     if (!loc) {
-      noteEl.textContent = `原文共 ${report.length} 字符 · 点击已核验引文即可定位`;
+      const parts = [];
+      if (report.length) parts.push(`原文共 ${report.length} 字符`);
+      if (images.length) parts.push(`附图 ${images.length} 张`);
+      noteEl.textContent = (parts.join(' · ') || '无正文文本') + ' · 点击已核验引文即可定位';
       textEl.textContent = report;
+      return;
+    }
+    if (loc.repairType === 'image') {
+      textEl.textContent = report;
+      const fig = figures.get(loc.imageIndex);
+      noteEl.textContent = `图片引证 · ${loc.imageLabel || ('图' + (loc.imageIndex + 1))} · 请对照下方原图核验`;
+      if (fig) {
+        fig.classList.add('active-image');
+        requestAnimationFrame(() => fig.scrollIntoView({behavior:'instant', block:'center'}));
+      }
       return;
     }
     const {start, end} = loc;
@@ -132,7 +169,7 @@ export function renderReport(run, {
   const completed = run.status === 'complete';
   const verdict = run.attempts.find(a => ['judge', 'quick'].includes(a.stage) && a.status === 'ok');
   const curate = run.attempts.find(a => ['curator', 'quick'].includes(a.stage) && a.status === 'ok');
-  const source = createSourceViewer(run.report);
+  const source = createSourceViewer(run.report, run.images || []);
   root.showSource = source.highlight;
   const quoteBox = (attempt,path,label = '原文引证') => {
     const missing = attempt.checked.unmatchedQuotes.find(l=>l.path === path);
@@ -140,12 +177,18 @@ export function renderReport(run, {
       h('strong',null,unmatchedLabel),h('p',null,'模型返回 · '+missing.quote));
     const loc = attempt.checked.locations.find(l=>l.path === path);
     if (!loc) throw Error('缺少引文检查记录 · '+path);
+    const isImage = loc.repairType === 'image';
+    const text = isImage ? loc.quote : '「' + run.report.slice(loc.start,loc.end) + '」';
+    const tag = isImage
+      ? `图片引证 · ${loc.imageLabel} · 点击查看原图`
+      : label + (loc.repaired ? ' · 排版对齐' : '') + ' · 点击定位';
     return h('blockquote.qbox',{
-      role:'button',tabindex:0,dataset:{citationPath:path},title:'点击在原文中定位此句',
+      class: isImage ? 'qbox-image' : '',
+      role:'button',tabindex:0,dataset:{citationPath:path},title:isImage ? '点击在右侧查看对应原图' : '点击在原文中定位此句',
       onclick:()=>source.highlight(loc),
       onkeydown:e=>{ if (['Enter',' '].includes(e.key)) { e.preventDefault(); source.highlight(loc); } },
-    },h('span.qbox-tag.mono',null,label+(loc.repaired ? ' · 排版对齐' : '')+' · 点击定位'),
-      h('p',null,'「'+run.report.slice(loc.start,loc.end)+'」'));
+    },h('span.qbox-tag.mono',null,tag),
+      h('p',null,text));
   };
 
   const totalMs = run.attempts.reduce((sum, a) => sum + (a.elapsedMs || 0), 0);
@@ -160,10 +203,11 @@ export function renderReport(run, {
       run.documentSource?.summary ? h('p', null,run.documentSource.summary) : null,
       developer ? h('p.meta-chip',null,run.promptVersion + ' · ' + run.rubric.version) : null));
   root.append(h('header.dossier-head', null,
-    h('div', null,h('h1.dossier-title', {tabindex:-1},run.documentSource?.name || titleOf(run.report)),
+    h('div', null,h('h1.dossier-title', {tabindex:-1},run.documentSource?.name || titleOf(run.report) || (run.images?.length ? `附图审阅（${run.images.length} 张）` : '审阅报告')),
       h('div.dh-sub', null, fmtDate(run.createdAt,true), ' · ', L.modeNames[run.mode],
+        run.images?.length ? ` · 含 ${run.images.length} 张多模态附图` : null,
         isPreview ? h('span.pill-demo',null,run.provider === 'mock' ? '示例预览 · 模拟数据' : '文件预览 · 只读') : null)),
-    h('div.read-actions', null, button('原文对照', () => source.highlight(null)), button('导出', onDownload), more)));
+    h('div.read-actions', null, button(run.images?.length ? '原文与附图' : '原文对照', () => source.highlight(null)), button('导出', onDownload), more)));
   // 未完成状态提示（严禁将未完成流程伪装成完整审核）
   if (progress) root.append(progress);
   else if (!completed || !verdict) {
@@ -225,25 +269,93 @@ export function renderReport(run, {
     const brief = out.brief;
     const bIdx = bandIndex(checked.overall);
     const candidates = curate?.output?.candidates || [];
-    root.append(h('section.verdict-strip', {id:'sec-brief'},
-      h('div.verdict-main', null,h('span.eyebrow',null,'审阅定性'), h('h2',null,brief?.bottom_line || '历史审核结论'),
-        h('p',null,brief?.stance || out.author_theses?.[0]?.assessment || '此记录未包含审阅定性。')),
-      h('div.verdict-score',null,h('strong',null,checked.overall == null ? '—' : checked.overall.toFixed(1)), ' / 10',
-        h('small',null,run.rubric.bands[bIdx] || L.dimStatus[checked.status])),
-      h('div.verdict-counts',null,
-        button('研究贡献 ' + contribs.length, () => jump(0,'.pillar-contrib'),'link-btn'),
-        button('疑点与断裂 ' + issues.filter(f => ['confirmed_defect','potential_weakness'].includes(f.kind)).length, () => jump(0,'.pillar-issues'),'link-btn'),
-        button('可沉淀观点 ' + candidates.length, () => jump(2,'#sec-knowledge'),'link-btn'))));
+    const jumpToNode = id => {
+      activate(0);
+      root.selectLogicNode?.(id);
+      jump(0, '.linspect');
+    };
+    const jumpToFinding = fid => {
+      const selector = '#finding-' + CSS.escape(fid);
+      const row = panels[0].querySelector(selector);
+      if (row) row.open = true;
+      jump(0, selector);
+    };
+    const hasGuide = Array.isArray(brief?.common_sense) || Array.isArray(brief?.counter_intuitive);
+    const commonItems = brief?.common_sense || [];
+    const counterItems = brief?.counter_intuitive || [];
+    const weakCount = issues.filter(f => ['confirmed_defect','potential_weakness'].includes(f.kind)).length;
+
+    // —— 首屏核心：速读导览卡（先读懂文章讲什么 + 常识/反常识对照，再决定是否细看逻辑） ——
+    const guideCard = h('section.rcard.guide-card', {id:'sec-brief'},
+      h('div.tldr-block', null,
+        h('span.eyebrow.mono', null, 'SPEED READ · 一两句话读懂这篇在讲什么'),
+        h('h2.tldr-text', null, brief?.tldr || brief?.thesis || out.author_theses?.[0]?.assessment || '历史审核记录'),
+        brief ? h('div.guide-meta', null,
+          h('div.gm-item', null, h('span.gm-label', null, '核心问题'), h('span', null, brief.question)),
+          h('div.gm-item', null, h('span.gm-label', null, '作者立场'), h('span', null, brief.stance)),
+          brief.tldr && brief.thesis && brief.thesis !== brief.tldr
+            ? h('div.gm-item', null, h('span.gm-label', null, '核心论点'), h('span', null, brief.thesis)) : null) : null,
+        brief ? quoteBox(verdict, 'brief.quote', '核心结论原文') : null),
+
+      hasGuide ? h('div.guide-split', null,
+        h('div.guide-col.guide-common', null,
+          h('div.gc-head', null,
+            h('div', null,
+              h('span.eyebrow.mono', null, 'ALIGNED WITH COMMON SENSE'),
+              h('h3', null, '与常识一致 · 基础脉络')),
+            h('span.count-badge.mono', null, String(commonItems.length))),
+          h('p.fine.gc-desc', null, '先锚定文章里符合基本常识、站得住脚的背景与铺垫'),
+          commonItems.length ? h('ul.guide-list', null, commonItems.map(item =>
+            h('li.guide-item', null,
+              h('p.gi-point', null, item.point),
+              item.logicIds?.length ? h('div.guide-jumps', null, item.logicIds.map(id =>
+                button('定位 ' + id, () => jumpToNode(id), 'jump-chip mono'))) : null)))
+            : h('p.empty-sm', null, '本文以反直觉论断或局部观察为主，未单列常规常识铺垫。')),
+
+        h('div.guide-col.guide-counter', null,
+          h('div.gc-head', null,
+            h('div', null,
+              h('span.eyebrow.mono', null, 'COUNTER-INTUITIVE & RED FLAGS'),
+              h('h3', null, '违背常识 · 洞见与警报')),
+            h('span.count-badge.mono', null, String(counterItems.length))),
+          h('p.fine.gc-desc', null, '区分「值得细看的反共识洞见」与「违背常理的可疑跳跃」'),
+          counterItems.length ? h('ul.guide-list', null, counterItems.map(item =>
+            h('li.guide-item', {class: 'ci-' + item.kind},
+              h('div.gi-top', null,
+                h('span.ci-badge', {class: 'ci-' + item.kind}, item.kind === 'insight' ? '反共识洞见 · 值得细看' : '违背常理 · 需警惕'),
+                h('strong.gi-point', null, item.point)),
+              h('p.gi-why', null, item.why),
+              (item.logicIds?.length || item.findingIds?.length) ? h('div.guide-jumps', null,
+                (item.logicIds || []).map(id => button('看推导 ' + id, () => jumpToNode(id), 'jump-chip mono')),
+                (item.findingIds || []).map(fid => button('看疑点 ' + fid, () => jumpToFinding(fid), 'jump-chip jump-finding mono'))) : null)))
+            : h('p.empty-sm', null, '本文整体处于常规认知框架内，未发现显著违背常识的论断或跳跃。')))
+        : h('p.fine.legacy-guide-note', null, '此历史记录由旧版引擎生成，暂不含「常识 / 反常识」速读对照；可在右上角「更多 → 用此原文新建审核」重新生成。'),
+
+      h('div.guide-verdict-bar', null,
+        h('div.verdict-main', null,
+          h('span.eyebrow', null, '审阅定性 · 值不值得回头细看'),
+          h('p.verdict-bottom', null, brief?.bottom_line || '此记录未包含审阅定性。')),
+        h('div.verdict-score', null,
+          h('strong', null, checked.overall == null ? '—' : checked.overall.toFixed(1)), ' / 10',
+          h('small', null, run.rubric.bands[bIdx] || L.dimStatus[checked.status])),
+        h('div.verdict-counts', null,
+          out.logic?.length ? button('↓ 细看推导逻辑图（' + out.logic.length + ' 环）', () => jump(0, '#sec-logic'), 'btn-gold-outline btn-xs') : null,
+          button('研究贡献 ' + contribs.length, () => jump(0,'.pillar-contrib'),'link-btn'),
+          button('疑点与断裂 ' + weakCount, () => jump(0,'.pillar-issues'),'link-btn'),
+          button('可沉淀观点 ' + candidates.length, () => jump(2,'#sec-knowledge'),'link-btn'))));
+
+    root.append(guideCard);
     const chain = mainChain(out.logic);
-    root.append(h('section.rcard.framework',null,h('h2',null,'核心框架'),
-      brief ? h('div',null,h('p.framework-question',null,brief.question),h('p',null,brief.thesis),quoteBox(verdict,'brief.quote','核心结论原文')) :
-        h('p',null,'此历史记录未包含核心框架与推导链。'),
-      chain.length ? h('div.main-chain',null,chain.map(n => button(n.id + (n.origin === 'model' ? ' · 模型补出前提' : '') + ' · ' + n.claim, () => {
-        activate(0); root.selectLogicNode(n.id); jump(0,'.linspect');
-      },'chain-node r-' + n.reliability + (n.origin === 'model' ? ' inferred' : '')))) : null,
-      chain.length ? h('p.fine',null,'沿箭头核对相邻环节。点选节点查看依据、隐含前提和关联疑点。') : null,
-      out.author_theses?.length ? h('details',null,h('summary',null,'作者逐条判断'),out.author_theses.map((a,i) =>
-        h('div',null,h('p',null,a.assessment),quoteBox(verdict,'author_theses['+i+'].quote')))) : null));
+    if (chain.length || out.author_theses?.length) {
+      root.append(h('section.rcard.framework',null,
+        h('div.fw-head', null, h('h3', null, '主干推导骨架'),
+          h('span.fine', null, '点击任意环节直接定位到下方推导图与依据')),
+        chain.length ? h('div.main-chain',null,chain.map(n => button(n.id + (n.origin === 'model' ? ' · 模型补出前提' : '') + ' · ' + n.claim, () => {
+          jumpToNode(n.id);
+        },'chain-node r-' + n.reliability + (n.origin === 'model' ? ' inferred' : '')))) : null,
+        out.author_theses?.length ? h('details.fw-theses',null,h('summary',null,`展开作者逐条判断（${out.author_theses.length} 条）`),out.author_theses.map((a,i) =>
+          h('div',null,h('p',null,a.assessment),quoteBox(verdict,'author_theses['+i+'].quote')))) : null));
+    }
     root.append(tabs,...panels);
     activate(0);
     // 版块 B：核心推导逻辑与逐环审查

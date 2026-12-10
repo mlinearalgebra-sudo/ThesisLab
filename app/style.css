@@ -866,3 +866,121 @@ dialog::backdrop { background:rgba(36,33,27,.25); }
 .citation-summary { display:flex; align-items:baseline; flex-wrap:wrap; gap:.4rem 1rem; margin:1rem 0; }
 .citation-summary span { font-size:.85rem; }
 .quote-warning { border-left:4px solid #986100; background:#fff4d2; color:#684100; cursor:default; }
+.qbox-image { border-left-color: var(--plausible); background: var(--plausible-bg); }
+.qbox-image .qbox-tag { color: var(--plausible); }
+
+/* ── Multimodal Image Previews ── */
+#previewList { gap: 8px; }
+.thumb-wrap { position: relative; flex: 0 0 116px; }
+.thumb-wrap .thumbnail { width: 100%; }
+.thumb-remove {
+  position: absolute; top: -6px; right: -6px;
+  width: 20px; height: 20px; padding: 0; border-radius: 99px;
+  background: var(--ink); color: #fff; border: 1.5px solid #fff;
+  font-size: 13px; line-height: 1; box-shadow: var(--shadow-sm);
+}
+.thumb-remove:hover { background: var(--broken); }
+
+/* ── Source Drawer Image Gallery ── */
+.source-images {
+  margin: 10px 0 16px; padding: 12px;
+  background: var(--surface-subtle); border: 1px solid var(--line); border-radius: var(--radius-sm);
+}
+.source-images-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+.source-fig-list { display: flex; flex-direction: column; gap: 12px; }
+.source-fig {
+  margin: 0; padding: 8px; background: var(--surface);
+  border: 1.5px solid var(--line); border-radius: 8px; transition: border-color 0.15s, box-shadow 0.15s;
+}
+.source-fig.active-image {
+  border-color: var(--gold); background: var(--gold-tint);
+  box-shadow: 0 0 0 3px var(--gold-tint-strong);
+}
+.source-fig figcaption { font-size: 12px; color: var(--ink-2); margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+.source-fig .fig-tag {
+  font-size: 11px; font-weight: 600; color: var(--gold-deep);
+  background: var(--gold-tint); border: 1px solid var(--gold-line); padding: 1px 6px; border-radius: 4px;
+}
+.source-fig img { width: 100%; max-height: 320px; object-fit: contain; border-radius: 4px; cursor: zoom-in; display: block; background: #fff; }
+
+/* ── Speed-Reading Guide Card (速读导览卡) ── */
+.guide-card {
+  padding: 0; overflow: hidden;
+  border-top: 3px solid var(--gold);
+}
+.tldr-block {
+  padding: 22px 26px 18px;
+  background: linear-gradient(180deg, #FAF6EE 0%, #FFFFFF 100%);
+  border-bottom: 1px solid var(--line-soft);
+}
+.tldr-text {
+  margin: 8px 0 14px;
+  font-family: var(--font-serif);
+  font-size: clamp(19px, 2vw, 23px);
+  font-weight: 600;
+  line-height: 1.55;
+  color: var(--ink);
+}
+.guide-meta {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px 18px; margin-bottom: 14px;
+  padding: 11px 14px; background: var(--surface); border: 1px solid var(--line-soft); border-radius: var(--radius-sm);
+}
+.gm-item { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--ink-2); }
+.gm-label { font-size: 11px; font-weight: 600; color: var(--gold-deep); letter-spacing: 0.04em; }
+
+.guide-split {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+.guide-col { padding: 20px 24px; }
+.guide-common { background: #FCFCFA; border-right: 1px solid var(--line-soft); }
+.guide-counter { background: #FFFDFB; }
+.gc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 4px; }
+.gc-head h3 { margin: 2px 0 0; font-size: 16px; font-weight: 600; }
+.gc-desc { margin: 0 0 12px; }
+.guide-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.guide-item {
+  padding: 11px 13px; border-radius: var(--radius-sm);
+  background: var(--surface); border: 1px solid var(--line-soft);
+  border-left: 3px solid var(--solid-bd);
+}
+.guide-item.ci-insight { border-left-color: var(--plausible); background: #F9FBFE; }
+.guide-item.ci-questionable { border-left-color: var(--broken); background: #FEF9F9; }
+.gi-top { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; margin-bottom: 5px; }
+.gi-point { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--ink); }
+.gi-why { margin: 4px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--ink-2); }
+.ci-badge {
+  display: inline-flex; align-items: center;
+  font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px;
+}
+.ci-badge.ci-insight { color: var(--plausible); background: var(--plausible-bg); border: 1px solid var(--plausible-bd); }
+.ci-badge.ci-questionable { color: var(--broken); background: var(--broken-bg); border: 1px solid var(--broken-bd); }
+.guide-jumps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.jump-chip {
+  font-size: 11.5px; padding: 2px 8px; border-radius: 5px;
+  background: var(--surface-alt); color: var(--ink-2); border: 1px solid var(--line);
+}
+.jump-chip:hover { background: var(--gold-tint); color: var(--gold-deep); border-color: var(--gold-line); }
+.jump-chip.jump-finding { color: var(--broken); background: var(--broken-bg); border-color: var(--broken-bd); }
+.jump-chip.jump-finding:hover { filter: brightness(0.97); }
+.legacy-guide-note { margin: 0; padding: 12px 24px; background: var(--surface-subtle); border-bottom: 1px solid var(--line-soft); }
+
+.guide-verdict-bar {
+  display: grid; grid-template-columns: 1fr auto; gap: 10px 20px; align-items: center;
+  padding: 16px 26px; background: #F6F0E5;
+}
+.verdict-bottom { margin: 4px 0 0; font-size: 14.5px; font-weight: 600; color: var(--ink); line-height: 1.55; }
+.guide-verdict-bar .verdict-counts { align-items: center; }
+
+.fw-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+.fw-head h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.fw-theses { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line-soft); }
+.fw-theses summary { font-size: 13px; color: var(--ink-2); font-weight: 500; }
+
+@media (max-width: 820px) {
+  .guide-split { grid-template-columns: 1fr; }
+  .guide-common { border-right: 0; border-bottom: 1px solid var(--line-soft); }
+  .guide-verdict-bar { grid-template-columns: 1fr; }
+  .tldr-block, .guide-col, .guide-verdict-bar { padding-inline: 16px; }
+}

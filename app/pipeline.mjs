@@ -4,8 +4,9 @@ import { rubric } from './rubric.mjs';
 import { precheck, downstream, reviewHistory } from './validate.mjs';
 import {sectionScanner, textSize, normalizeUsage, estimateTokens} from './progress.mjs';
 
-export function createRun({report, mode, models, provider, maxCalls}) {
-  if (!report.trim() || !Object.hasOwn(plans, mode)) throw Error('请选择模式并填写原文');
+export function createRun({report = '', images = [], mode, models, provider, maxCalls}) {
+  const hasImages = Array.isArray(images) && images.length > 0;
+  if ((!report.trim() && !hasImages) || !Object.hasOwn(plans, mode)) throw Error('请选择模式并填写原文或添加图片');
   const plan = plans[mode];
   if (!Number.isInteger(maxCalls) || maxCalls < plan.length || maxCalls > 12) throw Error('调用上限应在所需阶段数与 12 之间');
   const selected = Object.fromEntries(plan.map(stage => {
@@ -13,8 +14,17 @@ export function createRun({report, mode, models, provider, maxCalls}) {
     if (!model?.trim()) throw Error('请填写模型名称');
     return [stage, model.trim()];
   }));
-  return {id: crypto.randomUUID(), createdAt: new Date().toISOString(), mode, report, provider, maxCalls,
+  const run = {id: crypto.randomUUID(), createdAt: new Date().toISOString(), mode, report, provider, maxCalls,
     models: selected, rubric: structuredClone(rubric), promptVersion, flowVersion, status:'ready', attempts:[]};
+  if (hasImages) run.images = images.map((img, i) => ({
+    id: img.id || '图' + (i + 1),
+    name: img.name || '附图' + (i + 1),
+    dataUrl: img.dataUrl,
+    mimeType: img.mimeType || 'image/jpeg',
+    width: img.width || 0,
+    height: img.height || 0,
+  }));
+  return run;
 }
 
 // 调用者须独占本次运行。每次请求前先持久化预留次数，刷新或断网也不会绕过预算。
@@ -56,9 +66,12 @@ async function runStages(run, {call, save, signal, onProgress}) {
     }
     const attempt = {stage, model: run.models[stage], startedAt: new Date().toISOString(), status:'running',
       usage:null, elapsedMs:null, actualModel:null};
-    const request = messages(stage,run.report,results);
+    const request = messages(stage,run.report,results,run.images || []);
     const scan = sectionScanner(stage);
-    attempt.sizes = {input:textSize(JSON.stringify(request)), output:textSize('')};
+    const sizePayload = run.images?.length
+      ? request.map(m => Array.isArray(m.content) ? {...m, content: m.content.map(p => p.type === 'image_url' ? {type:'image_url', image_url:{url:'[image]'}} : p)} : m)
+      : request;
+    attempt.sizes = {input:textSize(JSON.stringify(sizePayload)), output:textSize('')};
     let blocks = scan(''), status = '等待模型输出', highSurrogate = false;
     const update = event => {
       if (event.status) status = event.status;
@@ -97,9 +110,9 @@ async function runStages(run, {call, save, signal, onProgress}) {
       attempt.actualModel = response.model ?? null;
       const output = typeof response.content === 'string' ? JSON.parse(response.content) : response.content;
       try {
-        const reviewed = precheck(stage,output,run.report,run.promptVersion,reports);
+        const reviewed = precheck(stage,output,run.report,run.promptVersion,reports,undefined,run.images?.length || 0);
         if (reviewed.checked.unmatchedQuotes.length || reviewed.checked.removedReferences.length ||
-            reviewed.checked.locations.some(l=>l.quote !== run.report.slice(l.start,l.end))) attempt.rawOutput = output;
+            reviewed.checked.locations.some(l=>l.repairType !== 'image' && l.quote !== run.report.slice(l.start,l.end))) attempt.rawOutput = output;
         Object.assign(attempt,reviewed,{status:'ok'});
         results[stage] = downstream(reviewed);
         if (stage === 'judge') reports.push(reviewed.checked);

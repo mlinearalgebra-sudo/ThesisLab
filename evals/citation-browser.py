@@ -14,12 +14,15 @@ case=next((here/"cases").glob("*/"+case_id))
 scenario=json.loads((case/"input/scenario.json").read_text())
 expected=json.loads((case/"expected.json").read_text())
 fixture=json.loads((here.parent/"fixtures/preview-quick.mock.json").read_text())
+mock_stages=json.loads((here.parent/"fixtures/mock-outputs.json").read_text())["stages"]
 warning="⚠ 未精确匹配原文 · 请人工核对"
 
 
 def result(core,candidates=()):
-    raw=fixture["attempts"][0]["output"]
+    raw=json.loads(json.dumps({**mock_stages["judge"],**mock_stages["curator"]}))
     raw["brief"]["quote"]=core
+    raw["brief"]["common_sense"]=[{"point":"基础脉络","logicIds":["L1"]}]
+    raw["brief"]["counter_intuitive"]=[]
     raw["author_theses"]=[]
     raw["findings"]=[]
     raw["logic"]=[dict(raw["logic"][0],role="conclusion",quote=core,findingIds=[])]
@@ -57,8 +60,10 @@ def historical_retry(browser):
     # Add a genuine condition to the old candidate. The retried candidate at the same
     # index will cite a different condition, so looking up its current DOM card is wrong.
     legacy=page.evaluate("""async data=>{
-        const {precheck}=await import('./validate.mjs'), {checkedCandidate}=await import('./knowledge.mjs');
+        const {precheck}=await import('./validate.mjs'), {checkedCandidate}=await import('./knowledge.mjs'), {promptVersion}=await import('./prompts.mjs');
         const run=data.runs[0], a=run.attempts[0], raw=structuredClone(a.output);
+        run.promptVersion=promptVersion;
+        raw.brief={tldr:'合成速读。',...raw.brief,common_sense:[],counter_intuitive:[]};
         run.report+='另有独立预算450万元。';
         raw.candidates[0].conditions=['450万元'];
         Object.assign(a,precheck('quick',raw,run.report,run.promptVersion,[],1));

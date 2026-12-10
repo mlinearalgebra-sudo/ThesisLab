@@ -10,6 +10,10 @@ HERE = Path(__file__).resolve().parent
 SOURCE = json.loads((HERE / "cases/core/CORE-04/input/historical-source.json").read_text())
 
 
+mock_stages = json.loads((HERE.parent / "fixtures/mock-outputs.json").read_text())["stages"]
+mock_quick_output = {**mock_stages["judge"], **mock_stages["curator"]}
+
+
 def historical_source(browser, url, *, seed):
     completed = json.loads((HERE.parent / "fixtures/preview-quick.mock.json").read_text())
     completed.update(provider=SOURCE["provider"], models={"quick": SOURCE["model"]})
@@ -29,8 +33,7 @@ def historical_source(browser, url, *, seed):
             if req.url == local:
                 assert "authorization" not in req.headers
                 assert json.loads(req.post_data_json["messages"][1]["content"])["report"] == partial["report"]
-                raw = completed["attempts"][0]["output"]
-                return route.fulfill(json={"choices":[{"message":{"content":json.dumps(raw)}}]})
+                return route.fulfill(json={"choices":[{"message":{"content":json.dumps(mock_quick_output)}}]})
             return route.abort()
         if req.url.startswith(url):
             return route.continue_()

@@ -171,7 +171,7 @@ function quantityBoundaries(report, revision) {
 }
 
 export const precheckVersion = 3;
-export function citationLocator(report, revision = precheckVersion) {
+export function citationLocator(report, revision = precheckVersion, imageCount = 0) {
   const pages = [...report.matchAll(pageLine)].map(m=>({start:m.index,end:m.index+m[0].length,page:Number(m[1])}));
   function markerAt(i) {
     let lo=0, hi=pages.length;
@@ -186,6 +186,17 @@ export function citationLocator(report, revision = precheckVersion) {
   let layout, joined, gaps, insideQuantity;
   function locate(modelQuote, requestedPage) {
     if (typeof modelQuote !== 'string' || !modelQuote.trim()) return {reason:'引文为空'};
+    if (imageCount > 0) {
+      const imgMatch = modelQuote.trim().match(/^【图[ \t]*(\d+)[ \t]*】\s*([\s\S]+)$/u);
+      if (imgMatch) {
+        const idx = Number(imgMatch[1]);
+        if (idx >= 1 && idx <= imageCount && imgMatch[2].trim()) {
+          return {imageIndex: idx - 1, imageLabel: '图' + idx, start: 0, end: 0, pageStart: null, pageEnd: null,
+            crossPage: false, repaired: false, repairType: 'image'};
+        }
+        return {reason: '引用的图片编号超出附带图片数量'};
+      }
+    }
     const hint = modelQuote.match(/^【第[ \t]*(\d+)[ \t]*页】\s*(?=\S)/u);
     const quote = hint ? modelQuote.slice(hint[0].length) : modelQuote;
     const page = requestedPage ?? (hint ? Number(hint[1]) : null);
@@ -267,6 +278,12 @@ export function citationCounts(checks,report,revision = precheckVersion) {
   let fields = 0;
   for (const c of checks) {
     for (const l of c.locations) {
+      if (l.repairType === 'image') {
+        const key = 'img/' + l.imageIndex + '/' + fold(l.quote.trim()).text;
+        matched.set(key, false);
+        fields++;
+        continue;
+      }
       const source = report.slice(l.start,l.end);
       const start = l.start + source.length - source.trimStart().length;
       let end = l.start + source.trimEnd().length;

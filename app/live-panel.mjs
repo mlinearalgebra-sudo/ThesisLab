@@ -3,7 +3,7 @@ import {plans} from './prompts.mjs';
 import {sections, usageLabel} from './progress.mjs';
 import {stageInfo} from './labels.mjs';
 
-const labels = {brief:'一页结论', author_theses:'作者判断', logic:'推导节点', findings:'研究发现',
+const labels = {brief:'速读导览', author_theses:'作者判断', logic:'推导节点', findings:'研究发现',
   dimensions:'评分维度', disagreements:'分歧', candidates:'知识候选', claims:'论据', responses:'回应'};
 
 export function livePhase(run) {

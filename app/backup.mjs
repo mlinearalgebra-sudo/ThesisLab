@@ -18,13 +18,14 @@ export function exportBackup(runs, items, assumptions, overrides) {
 function requireValue(ok, message) { if (!ok) throw Error('备份无效 · ' + message); }
 function replay(run,attempt,revision,judge) {
   const raw=attempt.rawOutput ?? attempt.output;
-  if (revision===0) return validateLegacy(attempt.stage,raw,run.report,run.promptVersion);
+  const imageCount = run.images?.length || 0;
+  if (revision===0) return validateLegacy(attempt.stage,raw,run.report,run.promptVersion,{imageCount});
   requireValue(Number.isInteger(revision) && revision>=1 && revision<=precheckVersion,'预审版本');
   const reports=[];
   if (attempt.stage==='curator' && judge) {
-    reports.push(precheck('judge',judge.rawOutput ?? judge.output,run.report,run.promptVersion,[],revision).checked);
+    reports.push(precheck('judge',judge.rawOutput ?? judge.output,run.report,run.promptVersion,[],revision,imageCount).checked);
   }
-  return precheck(attempt.stage,raw,run.report,run.promptVersion,reports,revision);
+  return precheck(attempt.stage,raw,run.report,run.promptVersion,reports,revision,imageCount);
 }
 
 export function readBackup(data) {
@@ -45,8 +46,12 @@ export function readBackup(data) {
     ids.add(r.id);
     if (r.documentSource !== undefined)
       requireValue(typeof r.documentSource?.name === 'string' && typeof r.documentSource.summary === 'string','文件来源');
+    if (r.images !== undefined) {
+      requireValue(Array.isArray(r.images) && r.images.every(img =>
+        img && typeof img.name === 'string' && typeof img.dataUrl === 'string' && /^data:image\//i.test(img.dataUrl)),'附图格式');
+    }
     requireValue(typeof r.createdAt === 'string' && Number.isFinite(Date.parse(r.createdAt)) &&
-      typeof r.report === 'string' && r.report.trim() && typeof r.provider === 'string','原文或运行元数据');
+      typeof r.report === 'string' && (r.report.trim() || (Array.isArray(r.images) && r.images.length > 0)) && typeof r.provider === 'string','原文或运行元数据');
     requireValue(Object.hasOwn(plans,r.mode) && [promptVersion,...legacyPromptVersions].includes(r.promptVersion) && r.flowVersion === flowVersion &&
       stable(r.rubric) === stable(rubric),'需用创建备份时的研究版本恢复');
     const stages = plans[r.mode];
@@ -67,7 +72,7 @@ export function readBackup(data) {
         const actual = replay(r,a,a.checked.precheckVersion,judge);
         requireValue(stable(actual.checked) === stable(a.checked) && stable(actual.output) === stable(a.output),'预审、分数或引文位置与原文不符');
       } else {
-        const actual = validateLegacy(a.stage,a.output,r.report,r.promptVersion);
+        const actual = validateLegacy(a.stage,a.output,r.report,r.promptVersion,{imageCount:r.images?.length || 0});
         requireValue(stable(actual) === stable(a.checked),'分数或引文位置与原文不符');
       }
     }

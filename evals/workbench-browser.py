@@ -9,6 +9,8 @@ from workbench import URL, chrome, custom, done, settings
 
 ROOT = Path(__file__).resolve().parents[1]
 fixture = json.loads((ROOT / "fixtures/preview-quick.mock.json").read_text())
+_mock_stages = json.loads((ROOT / "fixtures/mock-outputs.json").read_text())["stages"]
+fixture["attempts"][0]["output"] = {**_mock_stages["judge"], **_mock_stages["curator"]}
 dest = os.getenv("THESISLAB_SCREENSHOTS")
 key = "fixture-page-memory-only"
 model_url = "https://api.deepseek.com/chat/completions"
@@ -31,6 +33,9 @@ def import_states(browser):
         route.fulfill(json={"choices":[{"message":{"content":json.dumps(fixture["attempts"][0]["output"])}}]})
     page.route("http://localhost:11434/v1/chat/completions",model)
     custom(page,base="http://localhost:11434/v1")
+    settings(page)
+    page.locator("#imageMode").select_option("ocr")
+    done(page)
     node = page.locator
     page.evaluate("""() => {
       const normal = window.fetch;
@@ -191,8 +196,117 @@ def import_states(browser):
     page.close()
 
 
+def multimodal_and_guide(browser):
+    page = browser.new_page(viewport={"width": 1440, "height": 960})
+    errors, sent = [], []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    page.goto(URL)
+    # 默认图片模式应为多模态直传，不调用本机 OCR 桥接
+    settings(page)
+    expect(page.locator("#imageMode")).to_have_value("multimodal")
+    done(page)
+    custom(page, base="http://localhost:11434/v1")
+    # 模拟在首页直接 Cmd+V 粘贴纯图片（同时包含 macOS 常见文件名 text/plain），不依赖任何本机服务
+    page.evaluate("""() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 320; canvas.height = 180;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 320, 180);
+      ctx.fillStyle = '#12151c'; ctx.font = '20px sans-serif'; ctx.fillText('2025Q3 +42%', 40, 96);
+      const dataUrl = canvas.toDataURL('image/png');
+      const bytes = Uint8Array.from(atob(dataUrl.split(',')[1]), c => c.charCodeAt(0));
+      const dt = new DataTransfer();
+      dt.setData('text/plain', '营收图.png');
+      dt.items.add(new File([bytes], '营收图.png', {type: 'image/png'}));
+      document.body.dispatchEvent(new ClipboardEvent('paste', {clipboardData: dt, bubbles: true, cancelable: true}));
+    }""")
+    expect(page.locator("#sourceChips")).to_contain_text("图1 · 营收图.png")
+    expect(page.locator("#sourceChips")).to_contain_text("多模态直传")
+    expect(page.locator("#previewList img")).to_have_count(1)
+    # 粘贴图片时不应把文件名误写入正文框
+    expect(page.locator("#report")).to_have_value("")
+    expect(page.locator("#start")).to_be_enabled()
+    img_quote = "【图1】柱状图显示 2025Q3 营收同比增长 42%"
+    mock_out = {
+        "brief": {
+            "tldr": "这张图展示 2025Q3 营收同比高增 42%，但缺少利润端与现金流配合。",
+            "question": "单季营收高增是否意味着基本面反转？",
+            "thesis": "单季收入加速明显，仍需验证盈利与可持续性。",
+            "stance": "继续跟踪下一季财报。",
+            "quote": img_quote,
+            "bottom_line": "适合先作为跟踪线索，不宜单凭一张营收图追高。",
+            "common_sense": [{"point": "单季高增速需结合毛利率和现金流交叉核验。", "logicIds": ["L1"]}],
+            "counter_intuitive": [
+                {"kind": "insight", "point": "传统淡季收入反而环比提速至 42%。", "why": "打破常规季节性规律，值得顺藤摸瓜看驱动。", "logicIds": ["L1"], "findingIds": []},
+                {"kind": "questionable", "point": "若直接据此断言全年翻倍，属于违背常理的线性外推。", "why": "缺少订单与利润验证。", "logicIds": ["L1"], "findingIds": ["F1"]},
+            ],
+        },
+        "author_theses": [{"assessment": "2025Q3 营收同比增 42%。", "quote": img_quote}],
+        "logic": [{"id": "L1", "role": "conclusion", "claim": "2025Q3 营收同比高增 42%", "origin": "author", "quote": img_quote, "from": [], "reliability": "unverified", "reason": "来自单张附图", "findingIds": ["F1"]}],
+        "findings": [{"id": "F1", "kind": "potential_weakness", "assessment": "仅展示收入增速，未披露利润与现金流。", "quote": img_quote, "materiality": "moderate", "impact": "无法判断增长质量。"}],
+        "dimensions": [{"key": k, "status": "scored", "score": 6, "reason": "单图材料", "quotes": [img_quote], "findingIds": []} for k in ("decision", "logic", "update", "pricing", "evidence")],
+        "disagreements": [],
+        "candidates": [],
+    }
+    def handle_mm(route):
+        payload = route.request.post_data_json
+        sent.append(payload)
+        route.fulfill(json={"choices": [{"message": {"content": json.dumps(mock_out, ensure_ascii=False)}}]})
+    page.route("http://localhost:11434/v1/chat/completions", handle_mm)
+    page.locator("#start").click()
+    expect(page.locator("#sec-brief")).to_be_visible()
+    assert len(sent) == 1
+    user_content = sent[0]["messages"][1]["content"]
+    assert isinstance(user_content, list) and any(p.get("type") == "image_url" and p["image_url"]["url"].startswith("data:image/") for p in user_content)
+    # 校验速读导览卡与常识/反常识双栏及一键跳转
+    expect(page.locator(".tldr-text")).to_contain_text("2025Q3 营收同比高增 42%")
+    expect(page.locator(".guide-common")).to_contain_text("毛利率和现金流")
+    expect(page.locator(".guide-counter .ci-badge.ci-insight")).to_contain_text("反共识洞见")
+    expect(page.locator(".guide-counter .ci-badge.ci-questionable")).to_contain_text("违背常理")
+    page.locator(".guide-counter button", has_text="看疑点 F1").click()
+    expect(page.locator("#finding-F1")).to_have_attribute("open", "")
+    # 点击图片引证应打开抽屉并高亮对应原图
+    page.locator('#sec-brief .qbox-image').first.click()
+    expect(page.locator("#sec-source")).to_be_visible()
+    expect(page.locator("figure.source-fig.active-image")).to_have_count(1)
+    assert not errors, errors
+    page.close()
+
+    # 校验粘贴网页/公众号图文（含 src 与 data-src 外链图片）时，通过本机 fetch-image 自动拉取为多模态附图
+    ext_page = browser.new_page(viewport={"width": 1440, "height": 960})
+    ext_errors, fetched = [], []
+    ext_page.on("pageerror", lambda err: ext_errors.append(str(err)))
+    ext_page.goto(URL)
+    ext_page.route("**/_thesislab/import/session", lambda r: r.fulfill(json={"token": "ext-tok", "busy": False, "fetchImage": True}))
+    sample_png_b64 = ext_page.evaluate("""() => {
+      const c = document.createElement('canvas'); c.width = 160; c.height = 90;
+      const g = c.getContext('2d'); g.fillStyle = '#eee'; g.fillRect(0, 0, 160, 90);
+      return c.toDataURL('image/png').split(',')[1];
+    }""")
+    def handle_fetch_img(route):
+        url_arg = route.request.post_data_json["url"]
+        fetched.append(url_arg)
+        route.fulfill(json={"base64": sample_png_b64, "mimeType": "image/png", "filename": f"外链{len(fetched)}.png"})
+    ext_page.route("**/_thesislab/import/fetch-image", handle_fetch_img)
+    ext_page.evaluate("""() => {
+      const dt = new DataTransfer();
+      dt.setData('text/plain', '这是公众号正文');
+      dt.setData('text/html', '<p>这是公众号正文</p><img src="https://img.example.com/a.png"><img src="data:image/svg+xml;base64,PHN2Zy8+" data-src="https://mmbiz.qpic.cn/mmbiz_png/demo/640">');
+      document.body.dispatchEvent(new ClipboardEvent('paste', {clipboardData: dt, bubbles: true, cancelable: true}));
+    }""")
+    expect(ext_page.locator("#previewList img")).to_have_count(2)
+    expect(ext_page.locator("#externalImages")).to_be_hidden()
+    expect(ext_page.locator("#sourceChips")).to_contain_text("图1 · 外链1.png")
+    expect(ext_page.locator("#sourceChips")).to_contain_text("图2 · 外链2.png")
+    assert fetched == ["https://img.example.com/a.png", "https://mmbiz.qpic.cn/mmbiz_png/demo/640"], fetched
+    assert not ext_errors, ext_errors
+    ext_page.close()
+    print("PASS multimodal direct image paste, external HTML auto-fetch, image_url payload, speed-read guide & image source drawer")
+
+
 with sync_playwright() as tools:
     browser = chrome(tools)
+    multimodal_and_guide(browser)
     import_states(browser)
     page = browser.new_page(viewport={"width":1440, "height":900}, device_scale_factor=2)
     fetches = []
@@ -218,7 +332,10 @@ with sync_playwright() as tools:
     shot(page, "01-首页")
     expect(page.locator("#dropZone")).to_be_visible()
     assert 260 <= page.locator("#dropZone").bounding_box()["height"] <= 320
-    # Static text input uses no bridge. Check static binary imports preserve the draft.
+    # Static text input uses no bridge. Check static binary imports preserve the draft in OCR mode.
+    settings(page)
+    page.locator("#imageMode").select_option("ocr")
+    done(page)
     page.locator("#textFile").set_input_files({"name": "种子.md", "mimeType": "text/markdown", "buffer": "仓储样本".encode()})
     expect(page.locator("#report")).to_have_value("仓储样本")
     page.locator("#imageFiles").set_input_files({"name": "截图.png", "mimeType": "image/png", "buffer": b"fixture"})
@@ -330,11 +447,11 @@ with sync_playwright() as tools:
     expect(page.locator(".lnode.selected")).to_have_class(re.compile("r-broken"))
     page.locator(".linspect").scroll_into_view_if_needed()
     shot(page, "05-薄弱环节")
-    page.locator(".framework .qbox").first.click()
+    page.locator("#sec-brief .qbox").first.click()
     expect(page.locator(".source-mark")).to_be_visible()
     shot(page, "06-原文对照")
     page.keyboard.press("Escape")
-    expect(page.locator(".framework .qbox").first).to_be_focused()
+    expect(page.locator("#sec-brief .qbox").first).to_be_focused()
     page.get_by_role("tab", name="评分与对抗详情").click()
     expect(page.locator(".dim-card")).to_have_count(5)
     page.locator(".dim-card > summary").first.click()

@@ -80,12 +80,24 @@ export function apiAdapter(url, key) {
     });
     try {
       let res = await request({stream:true,stream_options:{include_usage:true}});
-      if ([400,415,422,501].includes(res.status) && rejectsStreaming(await res.text())) {
-        res = await request({});
+      let errBody = '';
+      if ([400,415,422,501].includes(res.status)) {
+        errBody = await res.text().catch(() => '');
+        if (rejectsStreaming(errBody)) {
+          res = await request({});
+          errBody = '';
+        }
       }
       if (!res.ok) {
+        if (!errBody) errBody = await res.text().catch(() => '');
+        const hasImage = messages?.some(m => Array.isArray(m.content) && m.content.some(p => p?.type === 'image_url'));
+        const rejectsImage = hasImage && [400,415,422].includes(res.status) &&
+          /image_url|image|vision|multimodal|content must be a string|unknown variant|unsupported/i.test(errBody);
         const hint = {401:'请检查当前服务的 API Key',402:'账户余额不足，请检查服务商账户'};
-        throw Error('模型服务返回 HTTP ' + res.status + (hint[res.status] ? ' · ' + hint[res.status] : ''));
+        const detail = rejectsImage
+          ? '当前模型不支持图片输入，请在「设置」中切换多模态模型，或将图片分析方式改为「仅本机 OCR 提字」'
+          : hint[res.status];
+        throw Error('模型服务返回 HTTP ' + res.status + (detail ? ' · ' + detail : ''));
       }
       if (res.headers.get('content-type')?.includes('text/event-stream')) return await readSSE(res,onProgress);
       const data = await res.json();

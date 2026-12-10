@@ -59,13 +59,24 @@ export function legacyLocateQuote(report, quote, options) {
   return quoteLocator(report, options)(quote);
 }
 
-// version 为运行记录创建时的 promptVersion。candidate.1 没有 brief 与 logic。
+// version 为运行记录创建时的 promptVersion。candidate.1 没有 brief 与 logic，candidate.2 没有速读常识对照。
 export function validateLegacy(stage, out, report, version = promptVersion, options) {
   const structured = version !== 'research-review-candidate.1';
+  const hasGuide = version === 'research-review-candidate.3';
+  const imageCount = options?.imageCount || 0;
   const locations = [];
   const findQuote = quoteLocator(report, options);
   function locate(q, path) {
     if (options?.visitQuote) return options.visitQuote(q,path);
+    if (imageCount > 0 && typeof q === 'string') {
+      const m = q.trim().match(/^【图[ \t]*(\d+)[ \t]*】\s*([\s\S]+)$/u);
+      if (m) {
+        const idx = Number(m[1]);
+        check(idx >= 1 && idx <= imageCount && m[2].trim(), '引用的图片编号超出附带图片数量（' + path + '）');
+        locations.push({quote:q, imageIndex:idx - 1, imageLabel:'图' + idx, start:0, end:0, repairType:'image'});
+        return;
+      }
+    }
     const range = findQuote(q);
     if (!range) {
       const chars = Array.from(typeof q === 'string' ? q : '');
@@ -112,10 +123,38 @@ export function validateLegacy(stage, out, report, version = promptVersion, opti
   }
   if (structured) {
     const b = out.brief;
-    fields(b, ['question','thesis','stance','quote','bottom_line']);
+    if (hasGuide) {
+      fields(b, ['tldr','question','thesis','stance','quote','bottom_line','common_sense','counter_intuitive']);
+      line(b.tldr,'一句话速读');
+    } else {
+      fields(b, ['question','thesis','stance','quote','bottom_line']);
+    }
     line(b.question,'作者问题'); line(b.thesis,'核心结论'); line(b.stance,'作者立场'); line(b.bottom_line,'审核结论');
     locate(b.quote, 'brief.quote');
-    checkLogic(list(out.logic, '推导逻辑'), ids, locate, options?.cleanRefs);
+    const logicNodes = list(out.logic, '推导逻辑');
+    checkLogic(logicNodes, ids, locate, options?.cleanRefs);
+    if (hasGuide) {
+      const logicIds = new Set(logicNodes.map(n => n.id));
+      for (const [i, item] of list(b.common_sense, '常识脉络').entries()) {
+        fields(item, ['point','logicIds']);
+        line(item.point, '常识脉络');
+        const refs = list(item.logicIds, '常识关联节点');
+        if (options?.cleanRefs) options.cleanRefs(refs, logicIds, 'brief.common_sense[' + i + '].logicIds', '逻辑节点编号不存在');
+        else refs.forEach(id => check(logicIds.has(id), '常识脉络引用了不存在的逻辑节点'));
+      }
+      for (const [i, item] of list(b.counter_intuitive, '反常识部分').entries()) {
+        fields(item, ['kind','point','why','logicIds','findingIds']);
+        choice(item.kind, ['insight','questionable'], '反常识类型');
+        line(item.point, '反常识论断');
+        line(item.why, '反常识分析');
+        const lRefs = list(item.logicIds, '反常识关联节点');
+        if (options?.cleanRefs) options.cleanRefs(lRefs, logicIds, 'brief.counter_intuitive[' + i + '].logicIds', '逻辑节点编号不存在');
+        else lRefs.forEach(id => check(logicIds.has(id), '反常识部分引用了不存在的逻辑节点'));
+        const fRefs = list(item.findingIds, '反常识关联发现');
+        if (options?.cleanRefs) options.cleanRefs(fRefs, ids, 'brief.counter_intuitive[' + i + '].findingIds');
+        else fRefs.forEach(id => check(ids.has(id), '反常识部分引用了不存在的发现'));
+      }
+    }
   }
   list(out.disagreements,'分歧').forEach(x => line(x,'分歧'));
   const dims = list(out.dimensions,'评分维度');
@@ -181,30 +220,32 @@ function checkLogic(nodes, findingIds, locate, cleanRefs) {
 }
 
 // The strict schema walker above also verifies pre-precheck backups in their original format.
-export function precheck(stage, raw, report, version = promptVersion, priorReports = [], revision = precheckVersion) {
+export function precheck(stage, raw, report, version = promptVersion, priorReports = [], revision = precheckVersion, imageCount = 0) {
   check(stage === 'quick' || plans.deep.includes(stage), '未知审核角色');
   const output = structuredClone(raw);
   const checked = {precheckVersion:revision, locations:[], unmatchedQuotes:[], removedReferences:[]};
-  const find = citationLocator(report,revision);
+  const find = citationLocator(report,revision,imageCount);
   function visitQuote(quote,path) {
     check(typeof quote === 'string', path + ' 引文必须为字符串');
     const result = find(quote);
     if (result.reason) {
       checked.unmatchedQuotes.push({path,quote,reason:result.reason});
       setField(output,path,null);
+    } else if (result.repairType === 'image') {
+      checked.locations.push({path,quote,...result});
     } else {
       checked.locations.push({path,quote,...result});
       setField(output,path,report.slice(result.start,result.end));
     }
   }
-  function cleanRefs(refs,ids,path) {
+  function cleanRefs(refs,ids,path,reason = '发现编号不存在') {
     refs.forEach((id,i) => {
       line(id,path+'['+i+']');
-      if (!ids.has(id)) checked.removedReferences.push({path:path+'['+i+']',value:id,reason:'发现编号不存在'});
+      if (!ids.has(id)) checked.removedReferences.push({path:path+'['+i+']',value:id,reason});
     });
     setField(output,path,refs.filter(id=>ids.has(id)));
   }
-  const {locations, ...scores} = validateLegacy(stage,raw,report,version,{visitQuote,cleanRefs});
+  const {locations, ...scores} = validateLegacy(stage,raw,report,version,{visitQuote,cleanRefs,imageCount});
   Object.assign(checked,scores);
   checked.counts = citationCounts([checked],report,revision);
   if (['judge','curator','quick'].includes(stage)) {
@@ -223,7 +264,7 @@ export function precheck(stage, raw, report, version = promptVersion, priorRepor
 }
 
 export function validate(stage,out,report,version,options) {
-  return precheck(stage,out,report,version,options?.priorReports).checked;
+  return precheck(stage,out,report,version,options?.priorReports,undefined,options?.imageCount || 0).checked;
 }
 
 export function locateQuote(report,quote,options) {
@@ -262,9 +303,9 @@ export function reviewHistory(run,recheck = false) {
     if (a.status !== 'ok') continue;
     const raw = a.rawOutput ?? a.output;
     try {
-      const reviewed = precheck(a.stage,raw,run.report,run.promptVersion,reports);
+      const reviewed = precheck(a.stage,raw,run.report,run.promptVersion,reports,undefined,run.images?.length || 0);
       if (!a.checked?.precheckVersion || reviewed.checked.unmatchedQuotes.length || reviewed.checked.removedReferences.length ||
-          reviewed.checked.locations.some(l=>l.quote !== run.report.slice(l.start,l.end))) a.rawOutput = raw;
+          reviewed.checked.locations.some(l=>l.repairType !== 'image' && l.quote !== run.report.slice(l.start,l.end))) a.rawOutput = raw;
       if (a.checked?.precheckVersion !== precheckVersion) a.previousPrecheckVersion ??= a.checked?.precheckVersion ?? 0;
       Object.assign(a,reviewed);
       if (a.stage === 'judge') reports.push(a.checked);

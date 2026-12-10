@@ -27,11 +27,14 @@ def reply(route):
     if stage == 'judge':
         result = {
             'brief': {
+                'tldr': '样本未覆盖港口仓库，先观望等后续数据更新。',
                 'question': '是否应扩大采购？',
                 'thesis': '样本未覆盖港口，暂缓扩大采购。',
                 'stance': '观望等待更新。',
                 'quote': quote,
                 'bottom_line': '材料不足，仅保留范围披露。',
+                'common_sense': [{'point': '样本不完整时暂缓决策符合常识。', 'logicIds': ['L1', 'L3']}],
+                'counter_intuitive': [{'kind': 'questionable', 'point': '隐含港口与样本趋同假设。', 'why': '未核验港口数据。', 'logicIds': ['L2'], 'findingIds': []}],
             },
             'author_theses': [{'assessment': '作者披露样本范围。', 'quote': quote}],
             'logic': [
@@ -177,6 +180,8 @@ with sync_playwright() as tools, TemporaryDirectory() as tmp:
     live = browser.new_page()
     live.goto(url)
     history = json.loads((Path(__file__).resolve().parents[1] / 'fixtures/preview-quick.mock.json').read_text())
+    mock_stages = json.loads((Path(__file__).resolve().parents[1] / 'fixtures/mock-outputs.json').read_text())['stages']
+    live_output = {**mock_stages['judge'], **mock_stages['curator']}
     live.evaluate("""async run => { await (await import('./storage.mjs')).save(run); }""", history)
     live.reload()
     live.locator('.recent-row').wait_for()
@@ -199,7 +204,7 @@ with sync_playwright() as tools, TemporaryDirectory() as tmp:
           };
         }}),{headers:{'content-type':'text/event-stream'}});
       };
-    }""", history['attempts'][0]['output'])
+    }""", live_output)
     custom(live)
     live.locator('#enterText').click()
     live.locator('#report').fill(history['report'])
@@ -245,7 +250,7 @@ with sync_playwright() as tools, TemporaryDirectory() as tmp:
     citations.goto(url)
     original = '沪\n指：“变化 42.9％”'
     submitted = history['report'] + '\n\n📈' + original
-    result = history['attempts'][0]['output']
+    result = json.loads(json.dumps(live_output))
     result['candidates'][0]['quote'] = '沪指:"变化42.9%"'
     citations.route(endpoint, lambda route: route.fulfill(json={'model':'fixture','choices':[
         {'message':{'content':json.dumps(result, ensure_ascii=False)}}]}))

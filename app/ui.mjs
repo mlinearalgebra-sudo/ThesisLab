@@ -1,4 +1,5 @@
 import {reviewHistory} from './validate.mjs';
+import { promptVersion } from './prompts.mjs';
 import { createRun, execute } from './pipeline.mjs';
 import { apiAdapter, endpoint, supportsProvider } from './adapter.mjs';
 import { stable, exportBackup, readBackup, legacyReports } from './backup.mjs';
@@ -95,8 +96,11 @@ function clearKey() {
 }
 function updateDisclosure() {
   const route = '由浏览器直接发送至 ' + (keyOrigin() || '待配置的服务地址');
-  el('destination').textContent = '本次审核正文和阶段材料' + route + '。';
-  el('disclosure').textContent = '仅供研究参考。正文与阶段材料' + route + '，结果保存在此浏览器。' + (location.protocol === 'https:' ? '导入的 PDF、Word 和图片会发送到本站的文本提取服务。' : '文档与图片提字使用本机服务。');
+  const multimodal = el('imageMode').value === 'multimodal';
+  el('destination').textContent = (multimodal ? '本次审核正文、附图和阶段材料' : '本次审核正文和阶段材料') + route + '。';
+  el('disclosure').textContent = '仅供研究参考。' + (multimodal ? '正文、附图与阶段材料' : '正文与阶段材料') + route + '，结果保存在此浏览器。' +
+    (multimodal ? '图片直接由多模态模型分析（无需本机 OCR 服务）；PDF/Word 仍使用本机文本提取服务。'
+      : (location.protocol === 'https:' ? '导入的 PDF、Word 和图片会发送到本站的文本提取服务。' : '文档与图片提字使用本机服务。'));
 }
 function configureProvider() {
   const kind = el('provider').value;
@@ -138,6 +142,12 @@ el('base').oninput = () => {
 };
 el('model').onchange = () => localStorage.setItem('thesislab.model', el('model').value);
 el('deepModel').onchange = () => localStorage.setItem('thesislab.deepModel', el('deepModel').value);
+const savedImageMode = localStorage.getItem('thesislab.imageMode');
+if (['multimodal', 'ocr'].includes(savedImageMode)) el('imageMode').value = savedImageMode;
+el('imageMode').onchange = () => {
+  localStorage.setItem('thesislab.imageMode', el('imageMode').value);
+  updateDisclosure();
+};
 el('key').oninput = () => { boundOrigin = keyOrigin(); };
 el('developer').checked = localStorage.getItem('thesislab.developer') === 'true';
 el('developer').onchange = () => {
@@ -238,7 +248,7 @@ function render(run, { isPreview = false, refresh = false, focusNodeId = null } 
   result.hidden = !run;
   const selected = run;
   const supported = supportsProvider(run?.provider);
-  const canResume = !isPreview && supported && run.id !== activeTask?.run.id && run.status !== 'complete' && run.attempts.length < run.maxCalls;
+  const canResume = !isPreview && supported && run.promptVersion === promptVersion && run.id !== activeTask?.run.id && run.status !== 'complete' && run.attempts.length < run.maxCalls;
   el('resume').disabled = !canResume || !!controller;
   el('resume').hidden = !canResume;
   el('resume').textContent = run?.mode === 'quick' ? '重新运行快速审核' : '继续未完成阶段';
@@ -287,12 +297,13 @@ function reuseReport(run) {
   el('legacyReports').value = '';
   importer.reset(run.report, Boolean(run.documentSource));
   el('report').value = run.report;
+  if (run.images?.length) importer.setImages(run.images);
   el('report').dispatchEvent(new Event('input'));
   documentSource = run.documentSource;
   updateDraftSource();
   render(null);
   el('report').focus();
-  setStatus('已填入原文，请核对后开始审核。');
+  setStatus(run.images?.length ? '已填入原文与附图，请核对后开始审核。' : '已填入原文，请核对后开始审核。');
 }
 
 function clearDraft() {
@@ -333,7 +344,7 @@ function renderHistoryList(runs, selectedId) {
       }),
     },
       h('div.hc-top', null,
-        h('span.hc-title', null, r.documentSource?.name || titleOf(r.report)),
+        h('span.hc-title', null, r.documentSource?.name || titleOf(r.report) || (r.images?.length ? `附图审阅（${r.images.length} 张）` : '未命名审核')),
         h('span.hc-score.mono', { class: score != null ? 'has' : '' }, score != null ? score.toFixed(1) : '—')),
       h('div.hc-meta.mono', null,
         h('span.hc-st', { class: 'st-' + r.status }, activeTask?.run.id === r.id ? '进行中' : L.runStatus[r.status] || r.status),
@@ -441,7 +452,8 @@ function readyForAudit() {
 }
 async function submitAudit(mode) {
   if (importer.isPending()) throw Error('正在读取所选文件，请在正文就绪后开始审核。');
-  if (!el('report').value.trim()) { el('enterText').click(); return; }
+  const attachedImages = importer.images();
+  if (!el('report').value.trim() && !attachedImages.length) { el('enterText').click(); return; }
   if (!readyForAudit() || importer.isPending()) return;
   const kind = el('provider').value;
   const models = {default: kind === 'deepseek' ? el('deepModel').value : el('model').value};
@@ -451,11 +463,17 @@ async function submitAudit(mode) {
     models.advocate_reply = models.advocate;
     models.challenger_reply = models.challenger;
   }
-  const run = createRun({report:el('report').value, mode, models, provider:provider(), maxCalls: mode === 'deep' ? 8 : 3});
+  const run = createRun({report:el('report').value, images:attachedImages, mode, models, provider:provider(), maxCalls: mode === 'deep' ? 8 : 3});
   const origin = originals.find(r => r.id === el('legacyReports').value && r.text === run.report);
   if (origin) run.sourceReportId = origin.id;
   else if (reusedSource?.text === run.report) run.sourceReportId = reusedSource.id;
   if (documentSource) run.documentSource = {...documentSource};
+  else if (attachedImages.length && !run.report.trim()) {
+    run.documentSource = {
+      name: attachedImages.length === 1 ? attachedImages[0].name : `${attachedImages[0].name} 等 ${attachedImages.length} 张图`,
+      summary: `共 ${attachedImages.length} 张图片，直接发送给多模态模型分析。`,
+    };
+  }
   await runAudit(run, true);
 }
 el('form').onsubmit = e => handle(() => submitAudit(e.submitter?.value || 'quick'))(e);
@@ -534,7 +552,7 @@ el('previewFile').onchange = handle(async () => {
     throw Error('这是整库备份，请使用「恢复工作台备份」。');
   const run = data?.runs?.[0] || data;
   if (!run || !Array.isArray(run.attempts) || typeof run.report !== 'string') {
-    throw Error('此文件不是单次审核运行记录（支持 candidate.1 / candidate.2 运行 JSON）');
+    throw Error('此文件不是单次审核运行记录（支持 candidate.1 / candidate.2 / candidate.3 运行 JSON）');
   }
   readBackup(exportBackup([run]));
   render(reviewHistory(run), { isPreview: true });
@@ -552,6 +570,7 @@ const importer = setupDocumentImport({
   isHome: () => !el('home').hidden && !el('workspace').hidden && !document.querySelector('dialog[open]'),
   onPending: pending => { el('start').disabled = el('deepStart').disabled = pending || Boolean(controller); },
   onRemove: source => { documentSource = source; updateDraftSource(); },
+  getImageMode: () => el('imageMode').value,
 });
 
 let originals = [];

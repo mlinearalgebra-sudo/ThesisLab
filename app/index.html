@@ -28,7 +28,7 @@
             <p id="readFile" role="status"></p><p class="fine">正在提取正文，扫描页和截图需要 OCR 识别。完成后可核对全文。</p>
             <button id="cancelRead" class="btn-ghost" type="button">取消读取</button></div>
           <div id="dropIntro"><div class="paper-icon" aria-hidden="true">↥</div><h2>将研报或截图拖到这里</h2>
-            <p>支持 PDF、Word、TXT、Markdown 和图片，也可在本页直接粘贴。</p></div>
+            <p>支持 PDF、Word、TXT、Markdown 和图片，也可在本页直接 Cmd+V 粘贴截图给多模态模型分析。</p></div>
           <div class="import-actions" id="importActions"><label id="chooseFile" class="btn-gold-outline file-btn">选择文件<input type="file" id="textFile" multiple accept=".pdf,.docx,.doc,.txt,.md,.markdown,image/*"></label>
             <label class="btn-gold-outline file-btn" id="addLabel" hidden>继续添加<input type="file" id="addFiles" multiple accept=".pdf,.docx,.doc,.txt,.md,.markdown,image/*"></label>
             <button type="button" class="link-btn" id="clearMaterial" hidden>清空材料</button>
@@ -41,7 +41,7 @@
               <button type="button" class="link-btn" id="expandDraft" aria-expanded="false" aria-controls="report">展开编辑</button></div>
             <textarea id="report" placeholder="粘贴或编辑研报正文…"></textarea>
             <div id="imagePreviews" hidden><div id="previewList"></div>
-              <button type="button" id="clearPreviews" class="link-btn">清除预览</button></div></div>
+              <button type="button" id="clearPreviews" class="link-btn">清除全部图片</button></div></div>
           <p id="externalImages" role="status" hidden></p><p id="fileStatus" role="status" class="fine"></p>
         </section>
         <div class="form-actions" id="auditActions" hidden><span id="pendingHint" role="status" hidden>等待文件读取完成…</span><button id="start" class="btn-gold" type="submit" value="quick">开始审核（Cmd+Enter）</button>
@@ -69,6 +69,7 @@
       <label class="field" id="deepModelField">DeepSeek 模型<select id="deepModel"><option>deepseek-flash</option><option>deepseek-v4-pro</option>
       <option value="deepseek-chat">deepseek-chat（历史别名）</option><option value="deepseek-reasoner">deepseek-reasoner（历史别名）</option></select></label>
       <label class="field">API Key（仅当前页面）<input id="key" type="password" autocomplete="off"></label>
+      <label class="field">图片分析方式<select id="imageMode"><option value="multimodal" selected>直接发给多模态模型（推荐，免本机服务）</option><option value="ocr">仅本机 OCR 提字（适用于纯文本模型）</option></select></label>
       <details class="sub-details" id="roleOptions"><summary>分角色模型</summary><div class="role-grid" id="roles"></div></details></div>
     <p id="destination" class="fine"></p>
     <details class="sub-details"><summary>整库备份与恢复</summary><div class="sub-details-body"><button id="backup" class="btn-ghost btn-sm">备份审核、收藏与跟踪</button>
