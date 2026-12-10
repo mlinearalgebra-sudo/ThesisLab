@@ -19,7 +19,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 import fitz
 from PIL import Image, ImageDraw, ImageFont
-from workbench import URL, chrome, done, custom
+from workbench import URL, chrome, done, custom, settings
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -376,6 +376,9 @@ def browser_test(port, work):
 
         page.route("**/*", guard)
         page.goto(origin)
+        settings(page)
+        page.locator("#imageMode").select_option("ocr")
+        done(page)
         picker = page.locator("#textFile")
         draft = page.locator("#report")
         trace = draft.evaluate_handle("""report => {

@@ -21,6 +21,26 @@ IMPORT = "/_thesislab/import/"
 HEALTH = "/_thesislab/health"
 
 
+def exercise_image_connection():
+    # Stub the resolver and socket to check the actual connection without network access.
+    subprocess.run(["/usr/bin/ruby", "-r./mac/base_bridge", "-r./mac/document_import", "-e", """
+      def Addrinfo.getaddrinfo(host, port, *_args)
+        raise 'unexpected DNS lookup' unless host == 'images.example.org' && port == 443
+        [Addrinfo.tcp('93.184.216.34', 443)]
+      end
+      def TCPSocket.open(host, port, *_args)
+        raise 'connection did not use the validated address' unless host == '93.184.216.34' && port == 443
+        throw :destination, true
+      end
+      ENV['https_proxy'] = 'http://proxy.example.org:8080'
+      connected = catch(:destination) do
+        DocumentImport.new([]).fetch_remote_image('https://images.example.org/example.png')
+        false
+      end
+      abort 'missing pinned connection' unless connected
+    """], cwd=ROOT, check=True, timeout=5)
+
+
 def request(port, path, headers=None, data=None):
     conn = HTTPConnection("127.0.0.1", port, timeout=12)
     try:
@@ -49,7 +69,7 @@ def service(home, *, launcher=None, **settings):
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     env = {**environment(home, port), **settings}
-    argv = ["/usr/bin/ruby", str(ROOT/"mac/serve.rb")]
+    argv = ["/usr/bin/ruby", "-EUTF-8", str(ROOT/"mac/serve.rb")]
     if launcher:
         env["PATH"] = str(home) + ":/usr/bin:/bin"
         argv = [str(ROOT/launcher)]
@@ -104,6 +124,14 @@ def exercise(port):
         previous = token
         code, _, data = request(port, IMPORT+"docx", upload, pkg.getvalue())
         assert code == 200 and json.loads(data)["text"] == "SAMPLE"
+        image = {**upload, "Content-Type": "application/json"}
+        path = IMPORT+"fetch-image"
+        body = b'{"url":"http://127.0.0.1/image.png"}'
+        assert denied_post(port, path, {**image, "X-ThesisLab-Token": "invalid"}, body) == 403
+        assert denied_post(port, path, upload, body) == 415
+        assert request(port, path, image, b"{")[0] == 400
+        for url in ("http://127.0.0.1/image.png", "http://[::1]/image.png", "http://[::ffff:127.0.0.1]/image.png"):
+            assert request(port, path, image, json.dumps({"url": url}).encode())[0] == 403, url
         for action in ("session", "audit", "audit-stream", "cancel"):
             for body in (None, b"{}"):
                 code, response, data = request(port, "/_thesislab/codex/"+action, upload, body)
@@ -153,11 +181,12 @@ def browser_session(port):
         browser.close()
 
 
+exercise_image_connection()
 with tempfile.TemporaryDirectory() as tmp:
     home = Path(tmp)
     for bad in ("", "http://example.org", PUBLIC+"/", PUBLIC+"/path", PUBLIC+"?a", PUBLIC+"#a",
                 "https://user@example.org", PUBLIC+":65536", "https://bad..host"):
-        result = subprocess.run(["/usr/bin/ruby","mac/serve.rb"], cwd=ROOT, env={**environment(home,0),"THESISLAB_PUBLIC_ORIGIN":bad},
+        result = subprocess.run(["/usr/bin/ruby","-EUTF-8","mac/serve.rb"], cwd=ROOT, env={**environment(home,0),"THESISLAB_PUBLIC_ORIGIN":bad},
                                 capture_output=True, timeout=5)
         assert result.returncode and b"THESISLAB_PUBLIC_ORIGIN" in result.stderr, bad
     with service(home, THESISLAB_PUBLIC_ORIGIN=PUBLIC) as port:

@@ -289,10 +289,14 @@ def multimodal_and_guide(browser):
         route.fulfill(json={"base64": sample_png_b64, "mimeType": "image/png", "filename": f"外链{len(fetched)}.png"})
     ext_page.route("**/_thesislab/import/fetch-image", handle_fetch_img)
     ext_page.evaluate("""() => {
-      const dt = new DataTransfer();
-      dt.setData('text/plain', '这是公众号正文');
-      dt.setData('text/html', '<p>这是公众号正文</p><img src="https://img.example.com/a.png"><img src="data:image/svg+xml;base64,PHN2Zy8+" data-src="https://mmbiz.qpic.cn/mmbiz_png/demo/640">');
-      document.body.dispatchEvent(new ClipboardEvent('paste', {clipboardData: dt, bubbles: true, cancelable: true}));
+      for (const html of [
+        '<p>这是公众号正文</p><img src="https://img.example.com/a.png">',
+        '<img src="data:image/svg+xml;base64,PHN2Zy8+" data-src="https://mmbiz.qpic.cn/mmbiz_png/demo/640">',
+      ]) {
+        const dt = new DataTransfer();
+        dt.setData('text/html', html);
+        document.body.dispatchEvent(new ClipboardEvent('paste', {clipboardData: dt, bubbles: true, cancelable: true}));
+      }
     }""")
     expect(ext_page.locator("#previewList img")).to_have_count(2)
     expect(ext_page.locator("#externalImages")).to_be_hidden()

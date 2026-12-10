@@ -67,7 +67,7 @@ python3 -m http.server 43174 --bind 127.0.0.1 --directory app
    - 选择「其他 OpenAI 兼容 API / 本地模型」，填写 `Base URL`、模型名及服务要求的 Key（深度模式可展开「分角色模型」为不同角色指定模型）。
    - 目标服务须允许浏览器从当前工作台来源发起跨域请求（CORS）。
 3. **隐私与数据存储说明**：
-   - 正文与阶段材料由浏览器直接发往你在设置中确认的目标服务主机；
+   - 开始审核后，正文、阶段材料与选择直传的图片由浏览器发往你在设置中确认的模型服务；
    - **API Key 仅保存在当前页面内存中，不写入 IndexedDB、localStorage 或导出备份**，刷新、切换供应商或更换主机后自动清空；
    - 所有审核记录、收藏、跟踪观察、个人假设与节点覆写仅保存在当前浏览器来源的 IndexedDB，可在设置中随时执行整库备份与跨浏览器恢复（支持 v1 / v2 / v3 备份与冲突整批回滚）。
 
@@ -75,7 +75,7 @@ python3 -m http.server 43174 --bind 127.0.0.1 --directory app
 
 ## macOS 本机文档与图片 OCR 提字（可选增强）
 
-纯静态网页版可直接导入 TXT / Markdown 或粘贴纯文本。如果你在 macOS 上希望直接拖入 **PDF（含扫描页 / 混合页）、Word（DOCX / DOC）与多张长截图** 自动 OCR 提字，可启动仓库自带的本地 Ruby + Swift 文档提取服务：
+纯静态网页版可直接导入 TXT / Markdown 或粘贴图文。默认图片分析方式为「直接发给多模态模型」，可在设置中选择「仅本机 OCR 提字」。如需导入 **PDF（含扫描页 / 混合页）、Word（DOCX / DOC）** 或使用本机图片 OCR，可启动 macOS 上的 Ruby + Swift 文档提取服务。
 
 ```sh
 ./mac/run-service.sh
@@ -86,9 +86,9 @@ python3 -m http.server 43174 --bind 127.0.0.1 --directory app
   - PDF / 图片基于 macOS 原生 PDFKit、Vision OCR 与 Swift 命令行工具实现，内置**斜水印孤立残字降噪**与**中英文自然段智能重排**（保留页码、标题、列表、表格结构，消除断句硬换行）；
   - 支持 PNG / JPEG / WebP / HEIC / HEIF / TIFF / GIF，长截图自动切片去重并支持点击缩略图放大对照原图；
   - 单文件上限 16 MiB，图片上限 5000 万像素，PDF 上限 100 页，提取正文上限 1 MiB（UTF-8）；
-  - 模型审核仅接收提字后的纯文本，审核本身仍走浏览器直连你在设置中配置的 DeepSeek 或 OpenAI 兼容 API。
+  - OCR 模式下，审核使用提取后的文本。粘贴网页图文时，已启动的本机服务会自动向外部图片站点请求图片，支持使用标准端口的公网 HTTP/HTTPS 地址。
 - **自建公网反向代理（可选）**：
-  - 如通过 HTTPS 反向代理或 Cloudflare Tunnel 自托管，可设置环境变量 `THESISLAB_PUBLIC_ORIGIN` 指定允许的公网来源（默认仍只监听 `127.0.0.1` 回环端口，并默认启用 `THESISLAB_REQUIRE_CF_ACCESS=1` 校验 Access 身份头）。
+  - 服务只监听 `127.0.0.1`。通过 Cloudflare Tunnel 自托管时，设置 `THESISLAB_PUBLIC_ORIGIN` 指定公网来源，并在 Cloudflare Access 上启用身份验证。服务默认要求请求带有 Access 身份头，身份验证和可信身份头的注入由前置代理负责。
 
 ---
 

@@ -14,11 +14,13 @@ require 'uri'
 class DocumentImport
   MAX_FILE = 16 * 1024 * 1024
   MAX_TEXT = 1024 * 1024
+  IMAGE_TIMEOUT = 20
   FORMATS = %w[pdf docx doc png jpg jpeg webp heic heif tif tiff gif].freeze
 
   def initialize(hosts)
     @tokens = hosts.map { |host| [host, SecureRandom.hex(32)] }.to_h
     @slot = Mutex.new
+    @image_slot = Mutex.new
   end
 
   def call(req, res)
@@ -36,13 +38,7 @@ class DocumentImport
       unless req['x-thesislab-token'] == token
         raise BridgeError.new(403, '本机导入授权无效，请刷新页面后重试。')
       end
-      length = req['content-length'].to_s
-      unless !req['transfer-encoding'] && /\A\d+\z/.match?(length) && length.to_i.between?(1, 4096)
-        raise BridgeError.new(413, '图片地址参数过大。')
-      end
-      payload = JSON.parse(req.body.to_s)
-      url = payload.is_a?(Hash) ? payload['url'].to_s.strip : ''
-      res.body = JSON.generate(fetch_remote_image(url))
+      res.body = JSON.generate(import_remote_image(req))
       return
     end
     format = req.path.delete_prefix('/_thesislab/import/')
@@ -127,54 +123,97 @@ class DocumentImport
     result
   end
 
-  PRIVATE_RANGES = %w[
+  def import_remote_image(req)
+    raise BridgeError.new(415, '图片地址须使用 JSON。') unless req['content-type'] == 'application/json'
+    length = req['content-length'].to_s
+    unless !req['transfer-encoding'] && /\A\d+\z/.match?(length) && length.to_i.between?(1, 4096)
+      raise BridgeError.new(413, '图片地址参数过大。')
+    end
+    raise BridgeError.new(409, '本机正在读取另一张外部图片，请稍后重试。') unless @image_slot.try_lock
+    begin
+      Timeout.timeout(IMAGE_TIMEOUT) do
+        payload = JSON.parse(req.body.to_s)
+        url = payload['url'] if payload.is_a?(Hash)
+        raise BridgeError.new(400, '图片地址无效。') unless url.is_a?(String)
+        fetch_remote_image(url.strip)
+      end
+    rescue JSON::ParserError
+      raise BridgeError.new(400, '图片地址 JSON 无效。')
+    ensure
+      @image_slot.unlock
+    end
+  end
+
+  NON_PUBLIC_RANGES = %w[
     0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16
-    172.16.0.0/12 192.0.0.0/24 192.168.0.0/16 198.18.0.0/15 224.0.0.0/4 240.0.0.0/4
-    ::/128 ::1/128 fc00::/7 fe80::/10 ff00::/8
+    172.16.0.0/12 192.0.0.0/24 192.0.2.0/24 192.88.99.0/24 192.168.0.0/16
+    198.18.0.0/15 198.51.100.0/24 203.0.113.0/24 224.0.0.0/4 240.0.0.0/4
+    2001::/23 2001:db8::/32 2002::/16 3fff::/20
   ].map { |cidr| IPAddr.new(cidr) }.freeze
+  GLOBAL_IPV6 = IPAddr.new('2000::/3')
 
   def public_ip?(ip_str)
     addr = IPAddr.new(ip_str)
     addr = addr.native if addr.ipv4_mapped?
-    PRIVATE_RANGES.none? { |range| range.include?(addr) }
+    (!addr.ipv6? || GLOBAL_IPV6.include?(addr)) && NON_PUBLIC_RANGES.none? { |range| range.include?(addr) }
   rescue IPAddr::InvalidAddressError
     false
   end
 
   def resolve_public_uri(raw_url)
     uri = URI.parse(raw_url)
-    raise BridgeError.new(400, '仅支持 HTTP/HTTPS 外部图片地址。') unless uri.is_a?(URI::HTTP) && uri.host && !uri.host.empty? && uri.userinfo.nil?
-    addrs = Addrinfo.getaddrinfo(uri.host, uri.port, nil, :STREAM)
+    unless uri.is_a?(URI::HTTP) && uri.hostname && !uri.hostname.empty? && uri.userinfo.nil? && uri.port == uri.default_port
+      raise BridgeError.new(400, '仅支持使用标准端口且不含凭证的 HTTP/HTTPS 外部图片地址。')
+    end
+    addrs = Addrinfo.getaddrinfo(uri.hostname, uri.port, nil, :STREAM).map(&:ip_address)
     raise BridgeError.new(422, '无法解析图片域名。') if addrs.empty?
-    unless addrs.all? { |a| public_ip?(a.ip_address) }
+    unless addrs.all? { |addr| public_ip?(addr) }
       raise BridgeError.new(403, '禁止访问内网或本机图片地址。')
     end
-    uri
+    [uri, addrs.find { |addr| IPAddr.new(addr).ipv4? } || addrs.first]
   rescue URI::InvalidURIError, SocketError
     raise BridgeError.new(400, '外部图片地址无效。')
   end
 
-  def detect_image_mime(bytes, header_ct)
-    ct = header_ct.to_s.split(';').first.to_s.strip.downcase
+  def detect_image_mime(bytes)
     return 'image/png' if bytes.start_with?("\x89PNG\r\n\x1A\n".b)
     return 'image/jpeg' if bytes.start_with?("\xFF\xD8\xFF".b)
     return 'image/webp' if bytes.bytesize >= 12 && bytes[0, 4] == 'RIFF'.b && bytes[8, 4] == 'WEBP'.b
     return 'image/gif' if bytes.start_with?('GIF87a'.b, 'GIF89a'.b)
     return 'image/bmp' if bytes.start_with?('BM'.b)
-    return ct if %w[image/png image/jpeg image/jpg image/webp image/gif image/avif image/bmp image/tiff].include?(ct)
+    return 'image/tiff' if bytes.start_with?("II\x2A\x00".b, "MM\x00\x2A".b)
+    if bytes.bytesize >= 16 && bytes[4, 4] == 'ftyp'.b
+      size = bytes.unpack1('N')
+      if size.between?(16, bytes.bytesize)
+        brands = [bytes[8, 4]] + bytes[16, [size - 16, 256].min].scan(/.{4}/m)
+        return 'image/avif' if brands.include?('avif'.b) || brands.include?('avis'.b)
+      end
+    end
     nil
   end
 
+  def image_http(uri, ip)
+    http = Net::HTTP.new(uri.hostname, uri.port, nil)
+    if http.respond_to?(:ipaddr=)
+      http.ipaddr = ip
+    else
+      # macOS Ruby 2.6 uses #address for the socket, @address for TLS SNI and verification.
+      http.define_singleton_method(:address) { ip }
+    end
+    http.use_ssl = (uri.scheme == 'https')
+    http.open_timeout = 8
+    http.read_timeout = 12
+    http.max_retries = 0
+    http
+  end
+
   def fetch_remote_image(raw_url)
-    uri = resolve_public_uri(raw_url)
+    uri, ip = resolve_public_uri(raw_url)
     3.times do
-      http = Net::HTTP.new(uri.host, uri.port)
-      http.use_ssl = (uri.scheme == 'https')
-      http.open_timeout = 8
-      http.read_timeout = 12
-      req = Net::HTTP::Get.new(uri.request_uri)
+      http = image_http(uri, ip)
+      req = Net::HTTP::Get.new(uri.request_uri, 'Host' => uri.host, 'Accept-Encoding' => 'identity')
       req['User-Agent'] = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
-      req['Accept'] = 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'
+      req['Accept'] = 'image/avif,image/webp,image/apng,image/*'
       body = +''.b
       response = nil
       http.request(req) do |resp|
@@ -183,24 +222,26 @@ class DocumentImport
           break
         end
         raise BridgeError.new(422, "外部图片拉取失败（HTTP #{resp.code}）。") unless resp.is_a?(Net::HTTPSuccess)
+        raise BridgeError.new(413, '外部图片超过 16 MiB 上限。') if resp.content_length.to_i > MAX_FILE
         resp.read_body do |chunk|
+          raise BridgeError.new(413, '外部图片超过 16 MiB 上限。') if body.bytesize + chunk.bytesize > MAX_FILE
           body << chunk
-          raise BridgeError.new(413, '外部图片超过 16 MiB 上限。') if body.bytesize > MAX_FILE
         end
       end
       if response.is_a?(Net::HTTPRedirection) && response['location']
-        uri = resolve_public_uri(URI.join(uri.to_s, response['location']).to_s)
+        uri, ip = resolve_public_uri(URI.join(uri.to_s, response['location']).to_s)
         next
       end
-      mime = detect_image_mime(body, response['content-type'])
+      mime = detect_image_mime(body)
       raise BridgeError.new(422, '目标地址未返回有效图片。') unless mime
-      mime = 'image/jpeg' if mime == 'image/jpg'
-      ext = { 'image/png' => 'png', 'image/jpeg' => 'jpg', 'image/webp' => 'webp', 'image/gif' => 'gif', 'image/bmp' => 'bmp' }[mime] || 'jpg'
+      ext = { 'image/jpeg' => 'jpg', 'image/tiff' => 'tif' }.fetch(mime) { mime.delete_prefix('image/') }
       base = File.basename(uri.path.to_s).gsub(/[^A-Za-z0-9._-]/, '')
       base = '外链图片' if base.empty? || base.length > 40
       filename = base.include?('.') ? base : "#{base}.#{ext}"
       return { 'base64' => Base64.strict_encode64(body), 'mimeType' => mime, 'filename' => filename }
     end
     raise BridgeError.new(422, '外部图片重定向次数过多。')
+  rescue URI::Error, IOError, SystemCallError, Net::HTTPBadResponse, OpenSSL::SSL::SSLError
+    raise BridgeError.new(422, '无法读取外部图片。')
   end
 end

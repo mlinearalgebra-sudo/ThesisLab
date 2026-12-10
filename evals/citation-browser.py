@@ -259,7 +259,7 @@ with sync_playwright() as p, TemporaryDirectory() as temp:
         def mock(route):
             requests.append(route.request.post_data_json["model"])
             assert route.request.headers["authorization"]=="Bearer synthetic-session-sentinel"
-            route.fulfill(json={"choices":[{"message":{"content":json.dumps(fixture["attempts"][0]["output"])}}]})
+            route.fulfill(json={"choices":[{"message":{"content":json.dumps({**mock_stages["judge"],**mock_stages["curator"]})}}]})
         page.route(endpoint,mock)
         page.locator("#start").click()
         expect(page.locator("#report-tab-0")).to_be_visible()

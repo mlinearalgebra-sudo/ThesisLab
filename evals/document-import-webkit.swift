@@ -6,6 +6,9 @@ final class ImportProbe: NSObject, WKNavigationDelegate {
     func webView(_ view: WKWebView, didFinish navigation: WKNavigation!) {
         let script = """
         await import('./ui.mjs');
+        const imageMode = document.querySelector('#imageMode');
+        imageMode.value = 'ocr';
+        imageMode.dispatchEvent(new Event('change', {bubbles:true}));
         const input = document.querySelector('#textFile');
         const report = document.querySelector('#report');
         const status = document.querySelector('#fileStatus');

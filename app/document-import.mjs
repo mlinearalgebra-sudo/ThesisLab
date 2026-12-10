@@ -367,72 +367,65 @@ export function setupDocumentImport({isHome, onPending, onRemove, getImageMode =
     external.textContent = count ? '检测到粘贴内容含 ' + count + ' 张外部图片未能自动读取，可直接截图后 Cmd+V 补贴' : '';
   }
   let active, committing, sequence = 0, manual = false, expanded = false;
-  let externalFetching = 0, externalController = null;
+  const externalQueue = [];
+  let externalController = null;
   let failures = [];
   const formatNumber = n => n.toLocaleString('en-US');
   const errorBar = el('importError');
-  const isPending = () => Boolean(active || queue.length || externalFetching > 0);
+  const isPending = () => Boolean(active || queue.length || externalQueue.length);
   const multimodalImages = () => materials.filter(job => job.multimodal);
 
   async function fetchExternalImages(urls) {
     if (!urls.length) return;
-    externalFetching += urls.length;
+    externalQueue.push(...urls);
+    if (externalController) { render(); return; }
     const controller = new AbortController();
     externalController = controller;
     render();
-    let session;
+    let failed = 0, ok = 0;
     try {
-      session = await bridgeFetch('/_thesislab/import/session', {
+      const session = await bridgeFetch('/_thesislab/import/session', {
         signal: controller.signal,
         headers: {'X-ThesisLab-Client': '1'},
       });
+      if (!session?.token || !session.fetchImage) throw Error('当前工作台未启用外部图片读取。');
+      while (externalQueue.length && !controller.signal.aborted) {
+        status.textContent = `正在自动拉取粘贴内容中的 ${externalQueue.length} 张外部图片…`;
+        status.hidden = false;
+        try {
+          const data = await bridgeFetch('/_thesislab/import/fetch-image', {
+            method: 'POST',
+            signal: controller.signal,
+            headers: {
+              'Content-Type': 'application/json',
+              'X-ThesisLab-Token': session.token,
+            },
+            body: JSON.stringify({url: externalQueue[0]}),
+          });
+          if (controller.signal.aborted) break;
+          const bytes = Uint8Array.from(atob(data.base64), ch => ch.charCodeAt(0));
+          const file = new File([bytes], data.filename || '外链图片.jpg', {type: data.mimeType || 'image/jpeg'});
+          ok++;
+          enqueue([file], true);
+        } catch {
+          failed++;
+        } finally {
+          if (!controller.signal.aborted) externalQueue.shift();
+        }
+        if (!controller.signal.aborted) render();
+      }
     } catch {
-      session = null;
-    }
-    if (controller.signal.aborted) {
-      externalFetching = Math.max(0, externalFetching - urls.length);
-      render();
-      return;
-    }
-    if (!session?.token || !session?.fetchImage) {
-      externalFetching = Math.max(0, externalFetching - urls.length);
-      showExternal(externalCount + urls.length);
-      render();
-      return;
-    }
-    status.textContent = `正在自动拉取粘贴内容中的 ${urls.length} 张外部图片…`;
-    status.hidden = false;
-    let failed = 0, ok = 0;
-    for (const url of urls) {
-      if (controller.signal.aborted) break;
-      try {
-        const data = await bridgeFetch('/_thesislab/import/fetch-image', {
-          method: 'POST',
-          signal: controller.signal,
-          headers: {
-            'Content-Type': 'application/json',
-            'X-ThesisLab-Token': session.token,
-          },
-          body: JSON.stringify({url}),
-        });
-        if (controller.signal.aborted) break;
-        const bin = atob(data.base64);
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        const file = new File([bytes], data.filename || '外链图片.jpg', {type: data.mimeType || 'image/jpeg'});
-        ok++;
-        enqueue([file], true);
-      } catch {
-        if (!controller.signal.aborted) failed++;
-      } finally {
-        externalFetching = Math.max(0, externalFetching - 1);
+      if (!controller.signal.aborted) {
+        failed += externalQueue.length;
+        externalQueue.length = 0;
       }
     }
     if (!controller.signal.aborted) {
+      externalController = null;
       if (failed > 0) showExternal(externalCount + failed);
       else if (ok > 0 && !failures.length) status.textContent = `已自动拉取 ${ok} 张粘贴图片并加入多模态分析。`;
+      render();
     }
-    render();
   }
 
   function displayErrors() {
@@ -478,8 +471,8 @@ export function setupDocumentImport({isHome, onPending, onRemove, getImageMode =
         const size = bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MiB'
           : bytes >= 1024 ? Math.ceil(bytes / 1024) + ' KiB' : bytes + ' B';
         el('readFile').textContent = job.name + ' · ' + size + (queue.length ? ' · 另有 ' + queue.length + ' 份排队' : '');
-      } else if (externalFetching > 0) {
-        el('readFile').textContent = `正在自动拉取 ${externalFetching} 张粘贴图片…`;
+      } else if (externalQueue.length) {
+        el('readFile').textContent = `正在自动拉取 ${externalQueue.length} 张粘贴图片…`;
       }
     }
     if (!staged && expanded) expand(false);
@@ -528,7 +521,7 @@ export function setupDocumentImport({isHome, onPending, onRemove, getImageMode =
     discardActive();
     externalController?.abort();
     externalController = null;
-    externalFetching = 0;
+    externalQueue.length = 0;
     status.textContent = message;
     drawChips();
     status.hidden = false;
@@ -548,7 +541,7 @@ export function setupDocumentImport({isHome, onPending, onRemove, getImageMode =
     discardActive();
     externalController?.abort();
     externalController = null;
-    externalFetching = 0;
+    externalQueue.length = 0;
     manual = false;
     failures = [];
     displayErrors();
