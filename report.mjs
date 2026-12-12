@@ -3,6 +3,7 @@ import { h, s, fmtMs, fmtDate, titleOf } from './dom.mjs';
 import * as L from './labels.mjs';
 import {usageLabel} from './progress.mjs';
 import { logicMap } from './logic-map.mjs';
+import { readingGuide } from './reading-guide.mjs';
 import {reviewHistory} from './validate.mjs';
 import {unmatchedLabel,citationCounts} from './citations.mjs';
 
@@ -171,7 +172,7 @@ export function renderReport(run, {
   const curate = run.attempts.find(a => ['curator', 'quick'].includes(a.stage) && a.status === 'ok');
   const source = createSourceViewer(run.report, run.images || []);
   root.showSource = source.highlight;
-  const quoteBox = (attempt,path,label = '原文引证') => {
+  const quoteBox = (attempt,path,label = '原文引证',compact = false) => {
     const missing = attempt.checked.unmatchedQuotes.find(l=>l.path === path);
     if (missing) return h('blockquote.qbox.quote-warning',{title:path+' · '+missing.reason},
       h('strong',null,unmatchedLabel),h('p',null,'模型返回 · '+missing.quote));
@@ -179,6 +180,10 @@ export function renderReport(run, {
     if (!loc) throw Error('缺少引文检查记录 · '+path);
     const isImage = loc.repairType === 'image';
     const text = isImage ? loc.quote : '「' + run.report.slice(loc.start,loc.end) + '」';
+    if (compact) return h('button.qbox.source-link',{
+      type:'button',class:isImage ? 'qbox-image' : '',dataset:{citationPath:path},title:text,
+      onclick:()=>source.highlight(loc),
+    },isImage ? '查看'+loc.imageLabel : '查看原句', h('span',{'aria-hidden':'true'},'↗'));
     const tag = isImage
       ? `图片引证 · ${loc.imageLabel} · 点击查看原图`
       : label + (loc.repaired ? ' · 排版对齐' : '') + ' · 点击定位';
@@ -197,7 +202,7 @@ export function renderReport(run, {
   const more = h('details.report-more', null, h('summary.btn-ghost.btn-sm', null,'更多'),
     h('div.more-body', null,
       onReuse && !historicalSource ? button('用此原文新建审核', onReuse) : null,
-      isPreview ? button('退出预览', onExitPreview) : null,
+      isPreview && onExitPreview ? button('退出预览', onExitPreview) : null,
       h('p', null,'模型 · ' + (actualModels.join(' / ') || Object.values(run.models || {}).join(' / ') || '—')),
       h('p', null,'耗时 · ' + fmtMs(totalMs)), h('p', null,'Token · ' + usageLabel(run.attempts)),
       run.documentSource?.summary ? h('p', null,run.documentSource.summary) : null,
@@ -206,7 +211,7 @@ export function renderReport(run, {
     h('div', null,h('h1.dossier-title', {tabindex:-1},run.documentSource?.name || titleOf(run.report) || (run.images?.length ? `附图审阅（${run.images.length} 张）` : '审阅报告')),
       h('div.dh-sub', null, fmtDate(run.createdAt,true), ' · ', L.modeNames[run.mode],
         run.images?.length ? ` · 含 ${run.images.length} 张多模态附图` : null,
-        isPreview ? h('span.pill-demo',null,run.provider === 'mock' ? '示例预览 · 模拟数据' : '文件预览 · 只读') : null)),
+        isPreview ? h('span.pill-demo',null,run.provider === 'mock' ? '离线示例 · 模拟数据' : '文件预览 · 只读') : null)),
     h('div.read-actions', null, button(run.images?.length ? '原文与附图' : '原文对照', () => source.highlight(null)), button('导出', onDownload), more)));
   // 未完成状态提示（严禁将未完成流程伪装成完整审核）
   if (progress) root.append(progress);
@@ -233,11 +238,15 @@ export function renderReport(run, {
     const counts = (curate ?? verdict).checked.reportCounts;
     const countsLine = c => '已核验 '+c.verified+'/'+c.total+' 条引文，'+c.unmatched+' 条需人工核对';
     const detail = c => '精确 '+c.exact+' · 排版对齐 '+c.repaired+' · 重复字段 '+c.duplicates;
-    root.append(h('div.citation-summary',null,h('strong',null,countsLine(counts)),h('span',null,detail(counts))));
-    if (run.mode === 'deep') {
-      const debate = citationCounts(run.attempts.filter(a=>a.status === 'ok' && !a.checked.reportCounts).map(a=>a.checked),run.report);
-      root.append(h('p.fine',null,'辩论阶段 · '+countsLine(debate)+' · '+detail(debate)));
-    }
+    const debate = run.mode === 'deep' ? citationCounts(run.attempts
+      .filter(a=>a.status === 'ok' && !a.checked.reportCounts).map(a=>a.checked),run.report) : null;
+    const citeSummary = h('details.citation-summary',{class:counts.unmatched || debate?.unmatched ? 'has-warning' : ''},
+      h('summary',null,counts.unmatched ? countsLine(counts) : '已核验 '+counts.verified+'/'+counts.total+' 条引文',
+        debate?.unmatched ? ' · 辩论阶段 '+debate.unmatched+' 条待核' : ''),
+      h('div',null,h('p',null,countsLine(counts)),h('p',null,detail(counts)),
+        debate ? h('p',null,'辩论阶段 · '+countsLine(debate)+' · '+detail(debate)) : null,
+        h('p',null,'文字按原文定位，附图按图号关联。数据真实性仍需另行核实。')));
+    root.querySelector('.dh-sub').append(citeSummary);
     const contribs = out.findings.filter(x => x.kind === 'valuable_contribution');
     const issues = out.findings.filter(x => x.kind !== 'valuable_contribution');
     const sevOrder = { critical: 0, major: 1, moderate: 2, minor: 3 };
@@ -266,7 +275,6 @@ export function renderReport(run, {
       target?.scrollIntoView({block:'center'});
       if (target) { target.tabIndex = -1; target.focus({preventScroll:true}); }
     }
-    const brief = out.brief;
     const bIdx = bandIndex(checked.overall);
     const candidates = curate?.output?.candidates || [];
     const jumpToNode = id => {
@@ -280,76 +288,22 @@ export function renderReport(run, {
       if (row) row.open = true;
       jump(0, selector);
     };
-    const hasGuide = Array.isArray(brief?.common_sense) || Array.isArray(brief?.counter_intuitive);
-    const commonItems = brief?.common_sense || [];
-    const counterItems = brief?.counter_intuitive || [];
     const weakCount = issues.filter(f => ['confirmed_defect','potential_weakness'].includes(f.kind)).length;
-
-    // —— 首屏核心：速读导览卡（先读懂文章讲什么 + 常识/反常识对照，再决定是否细看逻辑） ——
-    const guideCard = h('section.rcard.guide-card', {id:'sec-brief'},
-      h('div.tldr-block', null,
-        h('span.eyebrow.mono', null, 'SPEED READ · 一两句话读懂这篇在讲什么'),
-        h('h2.tldr-text', null, brief?.tldr || brief?.thesis || out.author_theses?.[0]?.assessment || '历史审核记录'),
-        brief ? h('div.guide-meta', null,
-          h('div.gm-item', null, h('span.gm-label', null, '核心问题'), h('span', null, brief.question)),
-          h('div.gm-item', null, h('span.gm-label', null, '作者立场'), h('span', null, brief.stance)),
-          brief.tldr && brief.thesis && brief.thesis !== brief.tldr
-            ? h('div.gm-item', null, h('span.gm-label', null, '核心论点'), h('span', null, brief.thesis)) : null) : null,
-        brief ? quoteBox(verdict, 'brief.quote', '核心结论原文') : null),
-
-      hasGuide ? h('div.guide-split', null,
-        h('div.guide-col.guide-common', null,
-          h('div.gc-head', null,
-            h('div', null,
-              h('span.eyebrow.mono', null, 'ALIGNED WITH COMMON SENSE'),
-              h('h3', null, '与常识一致 · 基础脉络')),
-            h('span.count-badge.mono', null, String(commonItems.length))),
-          h('p.fine.gc-desc', null, '先锚定文章里符合基本常识、站得住脚的背景与铺垫'),
-          commonItems.length ? h('ul.guide-list', null, commonItems.map(item =>
-            h('li.guide-item', null,
-              h('p.gi-point', null, item.point),
-              item.logicIds?.length ? h('div.guide-jumps', null, item.logicIds.map(id =>
-                button('定位 ' + id, () => jumpToNode(id), 'jump-chip mono'))) : null)))
-            : h('p.empty-sm', null, '本文以反直觉论断或局部观察为主，未单列常规常识铺垫。')),
-
-        h('div.guide-col.guide-counter', null,
-          h('div.gc-head', null,
-            h('div', null,
-              h('span.eyebrow.mono', null, 'COUNTER-INTUITIVE & RED FLAGS'),
-              h('h3', null, '违背常识 · 洞见与警报')),
-            h('span.count-badge.mono', null, String(counterItems.length))),
-          h('p.fine.gc-desc', null, '区分「值得细看的反共识洞见」与「违背常理的可疑跳跃」'),
-          counterItems.length ? h('ul.guide-list', null, counterItems.map(item =>
-            h('li.guide-item', {class: 'ci-' + item.kind},
-              h('div.gi-top', null,
-                h('span.ci-badge', {class: 'ci-' + item.kind}, item.kind === 'insight' ? '反共识洞见 · 值得细看' : '违背常理 · 需警惕'),
-                h('strong.gi-point', null, item.point)),
-              h('p.gi-why', null, item.why),
-              (item.logicIds?.length || item.findingIds?.length) ? h('div.guide-jumps', null,
-                (item.logicIds || []).map(id => button('看推导 ' + id, () => jumpToNode(id), 'jump-chip mono')),
-                (item.findingIds || []).map(fid => button('看疑点 ' + fid, () => jumpToFinding(fid), 'jump-chip jump-finding mono'))) : null)))
-            : h('p.empty-sm', null, '本文整体处于常规认知框架内，未发现显著违背常识的论断或跳跃。')))
-        : h('p.fine.legacy-guide-note', null, '此历史记录由旧版引擎生成，暂不含「常识 / 反常识」速读对照；可在右上角「更多 → 用此原文新建审核」重新生成。'),
-
-      h('div.guide-verdict-bar', null,
-        h('div.verdict-main', null,
-          h('span.eyebrow', null, '审阅定性 · 值不值得回头细看'),
-          h('p.verdict-bottom', null, brief?.bottom_line || '此记录未包含审阅定性。')),
-        h('div.verdict-score', null,
-          h('strong', null, checked.overall == null ? '—' : checked.overall.toFixed(1)), ' / 10',
-          h('small', null, run.rubric.bands[bIdx] || L.dimStatus[checked.status])),
-        h('div.verdict-counts', null,
-          out.logic?.length ? button('↓ 细看推导逻辑图（' + out.logic.length + ' 环）', () => jump(0, '#sec-logic'), 'btn-gold-outline btn-xs') : null,
-          button('研究贡献 ' + contribs.length, () => jump(0,'.pillar-contrib'),'link-btn'),
-          button('疑点与断裂 ' + weakCount, () => jump(0,'.pillar-issues'),'link-btn'),
-          button('可沉淀观点 ' + candidates.length, () => jump(2,'#sec-knowledge'),'link-btn'))));
-
-    root.append(guideCard);
+    const links = h('div.guide-links',null,
+      out.logic?.length ? button('推导图 '+out.logic.length+' 环',() => jump(0,'#sec-logic'),'guide-link') : null,
+      button('观点与方法 '+candidates.length,() => jump(2,'#sec-knowledge'),'guide-link'),
+      button(checked.overall == null ? L.dimStatus[checked.status] : '评分 '+checked.overall.toFixed(1),() => jump(1,'#sec-scores'),'guide-link'));
+    root.append(...readingGuide(out,{
+      button, jumpToFinding, jumpToNode, issues, links,
+      quote:path => quoteBox(verdict,path,undefined,true),
+    }));
     const chain = mainChain(out.logic);
     if (chain.length || out.author_theses?.length) {
       root.append(h('section.rcard.framework',null,
         h('div.fw-head', null, h('h3', null, '主干推导骨架'),
-          h('span.fine', null, '点击任意环节直接定位到下方推导图与依据')),
+          h('div.guide-links',null,
+            button('研究贡献 '+contribs.length, () => jump(0,'.pillar-contrib'),'guide-link'),
+            button('疑点与断裂 '+weakCount, () => jump(0,'.pillar-issues'),'guide-link'))),
         chain.length ? h('div.main-chain',null,chain.map(n => button(n.id + (n.origin === 'model' ? ' · 模型补出前提' : '') + ' · ' + n.claim, () => {
           jumpToNode(n.id);
         },'chain-node r-' + n.reliability + (n.origin === 'model' ? ' inferred' : '')))) : null,

@@ -37,24 +37,22 @@ const stages = {
   },
   judge: {
     brief: {
-      tldr: '这篇仓储笔记在说：运费大涨但样本仓库报价没跌，作者主张先列为观察项、等港口数据补齐再决定要不要扩大采购；同时根据成交从 40 笔升至 44 笔，武断下结论称全国新增需求全部来自长期买家。',
-      question: '运费上涨的逆风中，仓储价格是否已经企稳反转，现在是否应扩大采购？',
-      thesis: '两处样本仓库报价在逆风中持平，值得列为观察项，但不足以认定趋势反转；采购扩张需待港口仓库等数据更新后复核。作者另断言全国新增需求全部来自长期买家。',
-      stance: '观望：暂不扩大采购，待到货与报价共同更新后复核。',
+      tldr: '运费上涨，两处仓库的报价却没变。作者建议先观望，暂缓扩大采购。',
       quote: '逆风中的抗跌可列为观察项，还不能据此认定趋势反转。',
-      bottom_line: '观望框架与采购复核条件可以采信，值得保留为跟踪方法；末尾“全国新增需求全部来自长期买家”明显违背统计与逻辑常识，应从决策依据中剔除。',
-      common_sense: [
-        { point: '样本只覆盖两处仓库、不含港口仓库时，暂不扩大采购并等待后续到货与报价更新，符合基本的决策风控常识。', logicIds: ['L4', 'L5', 'L6'] },
-        { point: '运费上升构成成本/需求逆风，在此背景下把单周价格抗跌谨慎降格为“观察项”而非“反转”，符合市场分析常识。', logicIds: ['L1', 'L3'] },
-      ],
-      counter_intuitive: [
-        { kind: 'insight', point: '逆风下的价格“不跌”本身就是有价值的观察信号，但作者刻意把它与“趋势反转”切开，避免过早抄底。', why: '多数市场解读习惯把利空不跌直接当成见底反转信号；作者只将其列为观察项并挂钩后续复核，这一克制框架值得细看与复用。', logicIds: ['L3', 'L6'], findingIds: ['F1', 'F2'] },
-        { kind: 'questionable', point: '仅凭两处样本仓库成交从 40 笔增至 44 笔（且算错增幅），就断言“全国全部新增需求都来自长期买家”。', why: '违背最基本的抽样与因果常识：成交笔数≠需求量、局部非港口样本不能外推全国，且文中完全没有买家结构数据，属于明显过度外推的硬伤。', logicIds: ['L7', 'L8', 'L9'], findingIds: ['F3', 'F4'] },
+      takeaway: { text: '看到价格没跌，先记录这个信号。等它持续一段时间，再判断趋势是否反转。', findingId: 'F1' },
+      doubt: { text: '新增 4 笔成交，原文没交代买家身份，无法据此断定全国新增需求都来自长期买家。', findingId: 'F4' },
+      watch: { text: '如果到货量一增加，报价就下跌，之前的抗跌可能只是货源偏少。', logicId: 'L5' },
+      bottom_line: '可以沿用作者的观望方法。判断需求来源，还得补上买家结构数据。',
+      checks: [
+        { logicId: 'L1', point: '运费上涨，两处仓库的报价却持平', relation: 'surprising', basis: 'hypothesis', reference: '假设仓库把新增运费转给客户，报价就会随运费上涨。', support: 'sufficient', reason: '原文只记录了本周两处仓库的报价变化，能支持这次局部观察。谁承担了新增运费，文中没有交代。' },
+        { logicId: 'L3', point: '一周报价持平，还不能确认趋势反转', relation: 'aligned', basis: 'principle', reference: '判断趋势需要跨期观察。一次报价持平，可能只是短期波动。', support: 'sufficient', reason: '观察只覆盖一周、两处仓库，且缺少港口样本。作者将结论限定在继续观察，符合材料范围。' },
+        { logicId: 'L8', point: '成交笔数多了，需求量也会增加', relation: 'aligned', basis: 'mechanism', reference: '如果平均每笔的采购量保持稳定，成交笔数增加就意味着总成交量上升。', support: 'limited', reason: '原文只给出 40 笔和 44 笔。若买家分拆订单，每笔采购量变小，总量可能持平甚至下降。' },
+        { logicId: 'L9', point: '凭两处样本就能断定全国需求来源', relation: 'surprising', basis: 'principle', reference: '要把买家构成外推到全国，样本需要有代表性，还得能识别买家类型。', support: 'limited', reason: '样本没有覆盖港口仓库，也没有买家分类数据。即使把增幅改为 10%，仍推不出新增需求来自谁。' }
       ],
     },
     author_theses: [
       { assessment: '运费上涨期间样本仓库报价持平，可视为价格韧性的观察信号，但尚不构成趋势反转。', quote: '本周运输费上涨，但两处样本仓库的成交报价仍持平。逆风中的抗跌可列为观察项，还不能据此认定趋势反转。' },
-      { assessment: '样本未覆盖港口仓库，采购扩张需等待到货与报价更新。', quote: '样本没有覆盖港口仓库。等后续到货和报价一起更新，再决定是否扩大采购。' },
+      { assessment: '样本没有覆盖港口仓库，作者决定等到货与报价更新后再评估采购。', quote: '样本没有覆盖港口仓库。等后续到货和报价一起更新，再决定是否扩大采购。' },
       { assessment: '成交笔数增加被用来断言全国新增需求全部来自长期买家。', quote: '成交单从40笔增加到44笔，增幅约为9%。因此可以确定，全国全部新增需求都来自长期买家。' },
     ],
     logic: [
@@ -62,7 +60,7 @@ const stages = {
       { id: 'L2', role: 'assumption', claim: '两处样本仓库的报价能大致反映所关注市场的价格状态', origin: 'model', quote: null, from: [], reliability: 'questionable', reason: '作者自己披露样本不含港口仓库，代表性有限，这是推导依赖却未写明的前提。', findingIds: ['F5'] },
       { id: 'L3', role: 'inference', claim: '逆风中的抗跌值得列为观察项，但不能认定趋势反转', origin: 'author', quote: '逆风中的抗跌可列为观察项，还不能据此认定趋势反转。', from: ['L1', 'L2'], reliability: 'solid', reason: '推断强度被主动降格为观察项，与局部证据相称，清晰区分了见底与反转。', findingIds: ['F1'] },
       { id: 'L4', role: 'evidence', claim: '样本没有覆盖港口仓库', origin: 'author', quote: '样本没有覆盖港口仓库。', from: [], reliability: 'solid', reason: '作者自我披露的样本边界，可直接采信。', findingIds: ['F2'] },
-      { id: 'L5', role: 'condition', claim: '等后续到货与报价一起更新后再复核', origin: 'author', quote: '等后续到货和报价一起更新', from: ['L4'], reliability: 'solid', reason: '给出了可观察的更新条件；不同数据组合如何调整判断尚未展开。', findingIds: ['F2', 'F6'] },
+      { id: 'L5', role: 'condition', claim: '到货与报价更新后再决定是否扩大采购', origin: 'author', quote: '等后续到货和报价一起更新', from: ['L4'], reliability: 'solid', reason: '给出了可观察的更新条件；不同数据组合如何调整判断尚未展开。', findingIds: ['F2', 'F6'] },
       { id: 'L6', role: 'conclusion', claim: '暂不扩大采购，待复核后再决定', origin: 'author', quote: '再决定是否扩大采购。', from: ['L3', 'L5'], reliability: 'solid', reason: '观望结论由观察项与更新条件共同支撑，属于合理的条件性决策。', findingIds: ['F1', 'F2'] },
       { id: 'L7', role: 'evidence', claim: '成交单由 40 笔增至 44 笔，作者称增幅约 9%', origin: 'author', quote: '成交单从40笔增加到44笔，增幅约为9%。', from: [], reliability: 'questionable', reason: '按原文数字增幅应为 10%，存在轻微算术误差；笔数本身未独立核验。', findingIds: ['F3'] },
       { id: 'L8', role: 'assumption', claim: '成交笔数增加等同于需求增加，且样本可外推至全国', origin: 'model', quote: null, from: [], reliability: 'broken', reason: '笔数不等于需求量，样本也未覆盖港口，外推至全国没有依据。', findingIds: ['F4'] },

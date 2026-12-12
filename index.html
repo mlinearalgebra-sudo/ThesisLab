@@ -66,8 +66,9 @@
     <label class="field">模型来源<select id="provider"><option value="deepseek" selected>DeepSeek 官方 API</option><option value="api">其他 OpenAI 兼容 API / 本地模型</option></select></label>
     <div><label id="baseField" class="field">服务 Base URL<input id="base" type="url" placeholder="http://localhost:11434/v1"></label>
       <label class="field" id="customModel">默认模型<input id="model" placeholder="模型名称"></label>
-      <label class="field" id="deepModelField">DeepSeek 模型<select id="deepModel"><option>deepseek-flash</option><option>deepseek-v4-pro</option>
-      <option value="deepseek-chat">deepseek-chat（历史别名）</option><option value="deepseek-reasoner">deepseek-reasoner（历史别名）</option></select></label>
+      <label class="field" id="deepModelField">DeepSeek 模型<select id="deepModel">
+        <option value="deepseek-flash">deepseek-flash（支持图片）</option>
+        <option value="deepseek-v4-pro">deepseek-v4-pro（仅文本）</option></select></label>
       <label class="field">API Key（仅当前页面）<input id="key" type="password" autocomplete="off"></label>
       <label class="field">图片分析方式<select id="imageMode"><option value="multimodal" selected>直接发给多模态模型（推荐，免本机服务）</option><option value="ocr">仅本机 OCR 提字（适用于纯文本模型）</option></select></label>
       <details class="sub-details" id="roleOptions"><summary>分角色模型</summary><div class="role-grid" id="roles"></div></details></div>
