@@ -1,0 +1,36 @@
+name: 试用反馈
+description: 用 ThesisLab 审了一篇报告后，告诉我哪里对、哪里错
+title: "[反馈] "
+labels: ["feedback"]
+body:
+  - type: dropdown
+    id: report-type
+    attributes:
+      label: 你审的是什么类型的材料？
+      options:
+        - 卖方研报（个股/行业）
+        - 策略/宏观报告
+        - 基金/产品材料
+        - 自己写的投资逻辑
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: 哪一环判断错了或不合理？
+      description: 推导链拆解、薄弱环节标记、引文定位、五维评分，任何一处都可以。能贴截图或脱敏片段最好。
+    validations:
+      required: true
+  - type: textarea
+    id: wanted
+    attributes:
+      label: 你还想要什么功能？
+    validations:
+      required: false
+  - type: input
+    id: model
+    attributes:
+      label: 用的什么模型？（如 DeepSeek / 本地模型）
+    validations:
+      required: false

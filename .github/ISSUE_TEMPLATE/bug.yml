@@ -1,0 +1,24 @@
+name: Bug 报告
+description: 报错、引文定位失败、导入失败等问题
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么？
+      description: 操作步骤 + 期望结果 + 实际结果。涉及报告内容请脱敏。
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: 环境（浏览器 / 操作系统 / 是否用了 macOS OCR 服务）
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: 用的什么模型？
+    validations:
+      required: false

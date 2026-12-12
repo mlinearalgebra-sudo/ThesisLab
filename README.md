@@ -4,13 +4,22 @@
 > **公开测试版（Public Beta · `v0.1.0-beta.1`）**  
 > 本项目目前处于早期公开测试阶段，界面交互、评估 Rubric 与模型适配仍在持续演进。所有审核结果仅供投研逻辑辅助核验与复盘参考，**不构成任何投资建议**。
 
+**[在线示例（免 API Key）](https://mlinearalgebra-sudo.github.io/ThesisLab/)** · **[提交试用反馈或 Bug（GitHub Issues）](https://github.com/mlinearalgebra-sudo/ThesisLab/issues/new/choose)**<br>
+点「查看示例报告」即可浏览模拟审核。试用后，欢迎告诉我们你审了哪类报告、哪一环判断错了、还想要什么。公开提交前请将原文和截图脱敏。
+
+ThesisLab helps you trace an investment report from its evidence to its conclusions.<br>
+Open the [demo](https://mlinearalgebra-sudo.github.io/ThesisLab/), select “查看示例报告” and click a quotation to check it against the source. No API key is needed.<br>
+To review your own report, configure a model and paste the text. PDF and Word imports and local OCR require the companion macOS service.<br>
+During a review, the model service you choose receives the report text, intermediate results and any images you opt to send.<br>
+Review history stays in your browser. Your API key is held in page memory only. The results are not investment advice.
+
 **ThesisLab** 是一个 **Local-First（本地优先）、零构建依赖** 的投研研报逻辑审核工作台。
 
 它不是又一个“把研报压成三行摘要”的 AI 总结器，而是面向真实投研阅读动线设计的**逻辑审计与观点追踪工具**：
 - **先看全貌**：打开报告 10 秒内看到「一句话审阅定性」「作者核心框架」与「主干推导骨架」，一眼定位哪一环有硬伤；
 - **再拆细节**：通过交互式 **DAG 推导拓扑图** 逐环核验前提、推论与隐含假设，并支持用**个人假设覆写**模型原判、实时重算结论健康度；
 - **句句可查**：所有引文经由**全阶段预审器**做 UTF-16 原文定位核验，点击任意引文右侧滑出「原文对照」抽屉高亮原句；无法精确匹配的引文绝不造假，而是标黄交由人工核对；
-- **长期复盘**：将研报中值得保留的研究方法与投资判断一键**收藏 / 持续跟踪**，记录后续观察与证伪时间线，全部数据保存在本地浏览器 IndexedDB，随时整库导出备份。
+- **长期复盘**　审核记录、收藏与跟踪保存在当前浏览器的 IndexedDB，可整库导出备份。真实审核会把正文、阶段材料及你选择直传的图片发往配置的模型服务，API Key 仅保存在当前页面内存中。
 
 ![ThesisLab 审阅报告全览](docs/assets/preview.png)
 
@@ -19,7 +28,7 @@
 ## 核心特性与界面预览
 
 ### 1. 极简全宽工作台：拖拽、粘贴即解析
-告别繁琐参数表单。首页全宽支持拖拽 PDF / Word / TXT / Markdown / 截图，或直接在页面 `Cmd+V` 粘贴图文混排内容；读取阶段提供清晰进度与取消机制，确认材料无误后一键发起「开始审核（快速）」或「深度审核（六阶段对抗）」。
+在静态网页上可以粘贴正文、导入 TXT / Markdown，或选择图片直传给支持视觉的模型。导入 PDF / Word 或使用本机 OCR 提字，需要启动配套的 macOS 服务。确认材料后可选择快速审核或六阶段深度审核。
 
 ![全宽拖拽与粘贴首页](docs/assets/home.png)
 
