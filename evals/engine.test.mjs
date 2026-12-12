@@ -16,9 +16,10 @@ const mock = JSON.parse(readFileSync(new URL('../fixtures/mock-outputs.json',imp
 const quote = '样本没有覆盖港口仓库。';
 const newRun = (mode='deep',maxCalls=8) => createRun({report,mode,models:{default:'fixture',challenger:'second-model'},provider:'https://fixture.example/chat/completions',maxCalls});
 function verdict(){
-  return {brief:{tldr:'样本未覆盖港口，先观望等数据更新。',question:'是否扩大采购？',thesis:'先观望。',stance:'观望',quote,bottom_line:'可采信观望框架。',
-      common_sense:[{point:'样本不全时先观望符合常识。',logicIds:['L1','L3']}],
-      counter_intuitive:[{kind:'questionable',point:'隐含前提未验证。',why:'需要后续数据验证。',logicIds:['L2'],findingIds:['F1']}]},
+  return {brief:{tldr:'样本未覆盖港口，先观望等数据更新。',quote,bottom_line:'可采信观望框架。',
+      takeaway:null,doubt:null,watch:{text:'补充港口仓库后再核对。',logicId:null},
+      checks:[{logicId:'L2',point:'港口价格走势一致',relation:'unclear',basis:'unknown',
+        reference:'文中没有提供港口基准。',support:'limited',reason:'样本不含港口。'}]},
     author_theses:[{assessment:'等待更全面样本。',quote}],findings:[
     {id:'F1',kind:'inherent_limitation',assessment:'覆盖有限。',quote,materiality:null,impact:'限定外推范围。'}],
     logic:[{id:'L1',role:'evidence',claim:'样本不含港口',origin:'author',quote,from:[],reliability:'solid',reason:'作者自述',findingIds:['F1']},
@@ -496,25 +497,76 @@ test('主链只选择真实父子边，保留分支、短链与缺字段历史�
   assert.deepEqual(mainChain(),[]);
 });
 
+test('candidate.4 分开判断直觉和文内证据，无参照或无可复核判断时允许留空', () => {
+  const v = verdict();
+  const item = v.brief.checks[0];
+  for (const relation of ['aligned','surprising','unclear']) {
+    for (const support of ['sufficient','limited','unclear']) {
+      Object.assign(item,{basis:relation === 'unclear' ? 'unknown' : 'hypothesis',relation,support});
+      assert.equal(validate('judge',v,report).overall,6.3);
+    }
+  }
+  for (const [key,value] of [['support','verified'],['relation','consensus'],['basis','market'],['reason',''],['reference',' ']]) {
+    const dirty = structuredClone(v);
+    dirty.brief.checks[0][key] = value;
+    assert.throws(() => validate('judge',dirty,report));
+  }
+  v.brief.checks = [];
+  v.brief.watch = null;
+  assert.equal(validate('judge',v,report).overall,6.3);
+});
+
+test('速读剔除重复判断、错误关联和冒充作者条件的模型前提，备份保留原始输出', async () => {
+  const v=structuredClone(mock.judge);
+  const b=v.brief;
+  b.takeaway.findingId='F4';
+  b.doubt.findingId='F99';
+  b.watch.logicId='L8';
+  b.checks.push({...b.checks[0],logicId:'L5',point:b.checks[0].point+'。'},
+    {...b.checks[0],point:'重复节点',relation:'aligned'}, {...b.checks[0],logicId:'L999'});
+  assert.throws(()=>validate('judge',v,report),/速读关联/);
+  const run=newRun('quick',1);
+  await execute(run,{save:async()=>{},call:async()=>({content:{...v,candidates:[]}})});
+  const a=run.attempts[0];
+  assert.equal(a.checked.removedReferences.length,6);
+  assert.deepEqual(a.output.brief.checks,mock.judge.brief.checks);
+  for (const key of ['watch','takeaway','doubt']) assert.equal(a.output.brief[key],null);
+  assert.deepEqual(a.rawOutput.brief,b);
+  assert.deepEqual(readBackup(JSON.parse(JSON.stringify(exportBackup([run])))),[run]);
+});
+
 test('candidate.3 速读导览校验（tldr / 常识 / 反常识类型与关联清理）并兼容 candidate.2 历史记录', () => {
+  const version='research-review-candidate.3';
+  function oldVerdict() {
+    return {...verdict(),brief:{tldr:'速读。',question:'是否扩大采购？',thesis:'先观望。',stance:'观望',quote,bottom_line:'可采信观望框架。',
+      common_sense:[{point:'样本不全时先观望符合常识。',logicIds:['L1','L3']}],
+      counter_intuitive:[{kind:'questionable',point:'隐含前提未验证。',why:'需要后续数据验证。',logicIds:['L2'],findingIds:['F1']}]}};
+  }
   for (const change of [
     v => v.brief.tldr = ' ',
     v => v.brief.counter_intuitive[0].kind = 'invalid',
     v => v.brief.common_sense[0].logicIds = ['L999'],
     v => v.brief.counter_intuitive[0].findingIds = ['F999'],
   ]) {
-    const v = verdict();
+    const v = oldVerdict();
     change(v);
-    assert.throws(() => validate('judge', v, report));
+    assert.throws(() => validate('judge', v, report, version));
   }
   // precheck 会清理无效的 logicIds/findingIds 而不炸毁报告
-  const dirty = verdict();
+  const dirty = oldVerdict();
   dirty.brief.common_sense[0].logicIds = ['L1', 'L999'];
   dirty.brief.counter_intuitive[0].findingIds = ['F1', 'F999'];
-  const cleaned = precheck('judge', dirty, report);
+  const cleaned = precheck('judge', dirty, report, version);
   assert.deepEqual(cleaned.output.brief.common_sense[0].logicIds, ['L1']);
   assert.deepEqual(cleaned.output.brief.counter_intuitive[0].findingIds, ['F1']);
   assert.equal(cleaned.checked.removedReferences.length, 2);
+
+  const run=newRun('quick',1);
+  run.promptVersion=version;
+  const raw={...oldVerdict(),candidates:[]};
+  run.attempts=[{stage:'quick',status:'ok',model:run.models.quick,...precheck('quick',raw,report,version)}];
+  run.status='complete';
+  assert.deepEqual(readBackup(JSON.parse(JSON.stringify(exportBackup([run])))),[run]);
 
   // candidate.2 历史五字段 brief 仍能通过原版本校验
   const v2 = verdict();
@@ -537,13 +589,11 @@ test('多模态纯图片审核：构造 image_url 消息、支持【图N】引�
   const imgOutput = {
     brief: {
       tldr: '图表显示公司 2025Q3 营收同比高增 42%，但未给出利润与现金流佐证。',
-      question: '高增长是否可持续？',
-      thesis: '单季营收加速，仍待利润验证。',
-      stance: '跟踪观察',
       quote: imgQuote,
       bottom_line: '可作为跟踪线索，不可单独用于追高。',
-      common_sense: [{point:'单季营收数据需要结合盈利质量交叉验证。', logicIds:['L1']}],
-      counter_intuitive: [{kind:'insight', point:'淡季增速逆势抬升至 42%。', why:'超出常规季节性表现，值得细看背后驱动。', logicIds:['L1'], findingIds:[]}],
+      takeaway:null, doubt:null, watch:{text:'核对现金流。',logicId:null},
+      checks:[{logicId:'L1',point:'单季营收同比增长 42%',relation:'unclear',basis:'unknown',
+        reference:'附图缺少历年对照。',support:'sufficient',reason:'图中明确标注 42%。'}],
     },
     author_theses: [{assessment:'2025Q3 营收同比增 42%。', quote:imgQuote}],
     logic: [{id:'L1', role:'conclusion', claim:'单季营收大幅加速', origin:'author', quote:imgQuote, from:[], reliability:'unverified', reason:'来自单张图表', findingIds:[]}],

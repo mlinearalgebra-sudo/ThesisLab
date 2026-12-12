@@ -552,7 +552,7 @@ el('previewFile').onchange = handle(async () => {
     throw Error('这是整库备份，请使用「恢复工作台备份」。');
   const run = data?.runs?.[0] || data;
   if (!run || !Array.isArray(run.attempts) || typeof run.report !== 'string') {
-    throw Error('此文件不是单次审核运行记录（支持 candidate.1 / candidate.2 / candidate.3 运行 JSON）');
+    throw Error('此文件不是单次审核运行记录（支持 candidate.1 / candidate.2 / candidate.3 / candidate.4 运行 JSON）');
   }
   readBackup(exportBackup([run]));
   render(reviewHistory(run), { isPreview: true });
@@ -562,7 +562,7 @@ el('previewFile').onchange = handle(async () => {
 async function loadDemo() {
   const demo = await buildDemoRun();
   render(demo, { isPreview: true });
-  setStatus('已加载离线深度审阅示例（手写模拟数据，未调用模型）', 'ok');
+  setStatus('');
 }
 
 el('demoBtn').onclick = handle(loadDemo);
@@ -596,4 +596,8 @@ el('legacyReports').onchange = () => {
   }
 };
 
-handle(async () => { await Promise.all([library.refresh(), assumptionsUI.refresh()]); await history(); })();
+handle(async () => {
+  await Promise.all([library.refresh(), assumptionsUI.refresh()]);
+  await history();
+  if (location.hash === '#demo') await loadDemo();
+})();

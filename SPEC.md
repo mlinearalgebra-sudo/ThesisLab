@@ -40,9 +40,9 @@
 |---|---|
 | `pipeline.mjs` | `createRun({report, mode, models, provider, maxCalls})` 创建运行。先保存，再在该运行的独占 Web Lock 内执行 `execute(run, {call, save, signal, onProgress})`。传入同一 AbortController 的 signal。续跑在锁内从库中重读记录。 |
 | `adapter.mjs` | `endpoint(base)` 生成 HTTPS 或本机 HTTP 的规范化完成端点。仅允许使用支持的 API 端点执行，续跑还要求地址与原记录一致。其他来源的历史记录通过原合同读取和校验，可用原文创建独立审核。 |
-| `prompts.mjs`、`rubric.mjs`、`validate.mjs` | 引擎负责消息隔离、角色顺序、输出校验、引文定位、推导图无环校验与分数计算。当前提示词版本为 `research-review-candidate.2`（在裁决中增加 `brief` 一页结论与 `logic` 推导拓扑节点），并保留 `research-review-candidate.1` 历史归档的只读校验与恢复兼容。快审为 1 步；深审依次为 `advocate → challenger → advocate_reply → challenger_reply → judge → curator`。 |
+| `prompts.mjs`、`rubric.mjs`、`validate.mjs` | 引擎负责消息隔离、角色顺序、输出校验、引文定位、推导图无环校验与分数计算。当前提示词版本为 `research-review-candidate.4`，旧版 `candidate.1` 至 `candidate.3` 可按原版本校验、恢复和阅读。仅同版本可续跑。快审为 1 步，深审依次为 `advocate → challenger → advocate_reply → challenger_reply → judge → curator`。 |
 | `storage.mjs`、`backup.mjs`、`assumptions.mjs`、`assumptions-ui.mjs` | IndexedDB `thesislab-research-experiments` v5 包含 `runs`、`items`、 `assumptions`（个人假设库）与 `overrides`（逻辑节点个人覆写）。模型原判与个人覆写严格分离存储，不改动 `runs` 与评分。全库使用同一事务快照导出 v3 `exportBackup(runs, items, assumptions, overrides)`，恢复兼容 v1 / v2 / v3 并按 `stable` 冲突回滚。P0 的 `legacyReports(data)` 只读取原文列表。 |
-| `report.mjs`、`logic-map.mjs`、`dom.mjs`、`labels.mjs`、`sample-preview.mjs` | 预设结构化报告模板（一页结论、交互式推导逻辑图与逐环审查、研究贡献与缺陷分级双栏、五维雷达图与权重卡片、对抗实录、知识候选、可点击定位的原文对照区）及纯本地手写演示预览。 |
+| `report.mjs`、`reading-guide.mjs`、`logic-map.mjs`、`dom.mjs`、`labels.mjs`、`sample-preview.mjs` | 预设结构化报告模板（一页结论、交互式推导逻辑图与逐环审查、研究贡献与缺陷分级双栏、五维雷达图与权重卡片、对抗实录、知识候选、可点击定位的原文对照区）及纯本地手写演示预览。 |
 
 快审和深审的默认调用上限分别为 3 和 8，可选范围从各自的阶段数到 12，重试也计入预算。运行的 `status` 有 `ready / running / incomplete / complete`，每次尝试另有 `running / ok / failed / interrupted`。刷新后可能读到遗留的 running 快照；只有所有必需阶段完成且运行状态为 complete 才呈现完整审核。预算耗尽时保留已有记录。仅展示历史或预览日志时不发起模型请求。
 
@@ -60,6 +60,8 @@
 
 - 快审从成功的 `quick` 尝试读裁决和候选；深审从成功的 `judge` 读裁决，从 `curator` 读候选。双方回应的 `position` 可为保留、撤回、修正或仍有争议。
 - `candidate.2` 裁决输出新增 `brief`（`question / thesis / stance / quote / bottom_line`）与 `logic[]`（`id / role / claim / origin / quote / from / reliability / reason / findingIds`）。`origin: "author"` 须逐字定位原文，`origin: "model"` 为模型补出的隐含前提且 `quote` 为 `null`；`from` 须引用已有节点且无环。`candidate.1` 旧记录在界面中自动降级为只读展示，不伪造逻辑图。
+- `candidate.4` 速读使用 `brief.tldr`、`quote`、`takeaway`、`doubt`、`watch`、`bottom_line` 与 `checks`。借鉴点和疑点通过 `findingId` 指向对应类型的发现。复核建议 `watch.text` 属于模型，关联的 `watch.logicId` 只能指向作者明示的条件节点，缺失时填 `null`。任一栏目可留空。页面也能从已核查的发现和条件中直接摘录。
+- `checks[]` 将每条判断绑定到唯一的 `logicId`。相对参照的方向 `relation` 和文内证据支持程度 `support` 分开评估，分别说明参照来源与内容（`basis`、`reference`）和证据理由（`reason`）。参照不明、证据待核或关联引文失配的判断单列。无须填满四格，直觉不影响评分。旧版 `candidate.3` 的原有分类仍可展开查看，无须重跑。
 - 每条尝试的 `output` 是模型输出，`checked` 是程序校验结果。五维配置取该运行的 `rubric.dimensions` 快照。总分读 `checked.overall`，实际权重读 `checked.effectiveWeights`。遇到 `insufficient_material` 隐藏完整总分，`not_applicable` 按有效维度重算，全部不适用时总分为 null。零分可正常显示。
 - `findings[].kind` 区分贡献、确认缺陷、疑点、固有限制和改进建议。严重程度使用 `materiality`，判断影响使用 `impact`。
 - 审核、收藏与高亮共用正文的 UTF-16 半开区间。定位优先取首次逐字匹配，找不到时在**不跳过任何正文字符**的前提下，处理连续排版空白/换行（含相邻条目间的空行）和白名单内的标点全半角等价。英文词或数字之间的分隔必须保留。`checked.locations` 记录模型引文及 `start`、`end`，通过 `report.slice(start, end)` 可看到提交时的实际字符。

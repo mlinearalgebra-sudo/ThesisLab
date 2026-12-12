@@ -21,8 +21,7 @@ warning="⚠ 未精确匹配原文 · 请人工核对"
 def result(core,candidates=()):
     raw=json.loads(json.dumps({**mock_stages["judge"],**mock_stages["curator"]}))
     raw["brief"]["quote"]=core
-    raw["brief"]["common_sense"]=[{"point":"基础脉络","logicIds":["L1"]}]
-    raw["brief"]["counter_intuitive"]=[]
+    raw["brief"].update(takeaway=None,doubt=None,watch=None,checks=[])
     raw["author_theses"]=[]
     raw["findings"]=[]
     raw["logic"]=[dict(raw["logic"][0],role="conclusion",quote=core,findingIds=[])]
@@ -63,7 +62,7 @@ def historical_retry(browser):
         const {precheck}=await import('./validate.mjs'), {checkedCandidate}=await import('./knowledge.mjs'), {promptVersion}=await import('./prompts.mjs');
         const run=data.runs[0], a=run.attempts[0], raw=structuredClone(a.output);
         run.promptVersion=promptVersion;
-        raw.brief={tldr:'合成速读。',...raw.brief,common_sense:[],counter_intuitive:[]};
+        raw.brief={tldr:'合成速读。',quote:raw.brief.quote,bottom_line:raw.brief.bottom_line,takeaway:null,doubt:null,watch:null,checks:[]};
         run.report+='另有独立预算450万元。';
         raw.candidates[0].conditions=['450万元'];
         Object.assign(a,precheck('quick',raw,run.report,run.promptVersion,[],1));

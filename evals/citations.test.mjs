@@ -13,8 +13,8 @@ const input=read('input/scenario.json'), expected=read('expected.json');
 const candidate=quote=>({type:'research_method',claim:'合成观点',quote,conditions:[],inferences:[]});
 const claim=quote=>({assessment:'合成判断',quote});
 function decision(quote) {
-  return {brief:{tldr:'样本观察与观望框架。',question:'问题',thesis:'结论',stance:'观望',quote,bottom_line:'复核数据',
-    common_sense:[{point:'基础常识。',logicIds:['L1']}],counter_intuitive:[]},logic:[
+  return {brief:{tldr:'样本观察与观望框架。',quote,bottom_line:'复核数据',
+    takeaway:null,doubt:null,watch:null,checks:[]},logic:[
     {id:'L1',role:'conclusion',origin:'author',claim:'观望',quote,from:[],findingIds:[],reason:'披露',reliability:'solid'}],
     findings:[],author_theses:[],disagreements:[],
     dimensions:rubric.dimensions.map(([key])=>({key,status:'scored',score:5,reason:'合成',quotes:[quote],findingIds:[]}))};

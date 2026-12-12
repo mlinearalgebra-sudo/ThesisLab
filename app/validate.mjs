@@ -59,10 +59,59 @@ export function legacyLocateQuote(report, quote, options) {
   return quoteLocator(report, options)(quote);
 }
 
-// version 为运行记录创建时的 promptVersion。candidate.1 没有 brief 与 logic，candidate.2 没有速读常识对照。
+// 速读只指向本次审核已有的发现和节点，不再制造一套独立引文。
+function checkGuide(b, out, dropRef) {
+  const nodes = new Map(out.logic.map(n => [n.id, n]));
+  const findings = new Map(out.findings.map(f => [f.id, f]));
+  function discard(path, value, reason) {
+    if (!dropRef) throw Error(reason);
+    dropRef(path, value, reason);
+  }
+  for (const [key, allowed] of [['takeaway',['valuable_contribution']], ['doubt',['confirmed_defect','potential_weakness']]]) {
+    const item = b[key];
+    if (item === null) continue;
+    fields(item, ['text','findingId']);
+    line(item.text, '速读内容');
+    line(item.findingId, '速读发现编号');
+    if (!allowed.includes(findings.get(item.findingId)?.kind))
+      discard('brief.' + key, item.findingId, '速读关联发现不存在或类型不符');
+  }
+  if (b.watch !== null) {
+    fields(b.watch, ['text','logicId']);
+    line(b.watch.text, '复核条件');
+    if (b.watch.logicId !== null) {
+      line(b.watch.logicId, '复核条件编号');
+      const node = nodes.get(b.watch.logicId);
+      if (node?.role !== 'condition' || node.origin !== 'author')
+        discard('brief.watch', b.watch.logicId, '作者复核条件须关联原文明示的条件节点');
+    }
+  }
+  const seenIds = new Set(), seenPoints = new Set();
+  for (const [i,item] of list(b.checks,'常识与证据').entries()) {
+    fields(item, ['logicId','point','relation','basis','reference','support','reason']);
+    line(item.logicId,'常识判断节点');
+    line(item.point,'待辨别的判断');
+    line(item.reference,'常识参照');
+    line(item.reason,'证据分析');
+    choice(item.relation,['aligned','surprising','unclear'],'与参照的关系');
+    choice(item.basis,['principle','mechanism','industry','report','hypothesis','unknown'],'参照类型');
+    choice(item.support,['sufficient','limited','unclear'],'文内支持程度');
+    const point = item.point.normalize('NFKC').trim().replace(/[。.!！]+$/u,'');
+    const path = 'brief.checks[' + i + ']';
+    if (!nodes.has(item.logicId)) discard(path,item.logicId,'常识判断引用了不存在的逻辑节点');
+    else if (seenIds.has(item.logicId) || seenPoints.has(point)) discard(path,item.logicId,'同一判断只可列一次');
+    else {
+      seenIds.add(item.logicId);
+      seenPoints.add(point);
+    }
+  }
+}
+
+// 用记录创建时的版本校验，历史报告沿用当时的常识分类。
 export function validateLegacy(stage, out, report, version = promptVersion, options) {
   const structured = version !== 'research-review-candidate.1';
-  const hasGuide = version === 'research-review-candidate.3';
+  const oldGuide = version === 'research-review-candidate.3';
+  const newGuide = version === 'research-review-candidate.4';
   const imageCount = options?.imageCount || 0;
   const locations = [];
   const findQuote = quoteLocator(report, options);
@@ -123,17 +172,20 @@ export function validateLegacy(stage, out, report, version = promptVersion, opti
   }
   if (structured) {
     const b = out.brief;
-    if (hasGuide) {
-      fields(b, ['tldr','question','thesis','stance','quote','bottom_line','common_sense','counter_intuitive']);
+    if (newGuide) {
+      fields(b, ['tldr','quote','takeaway','doubt','watch','bottom_line','checks']);
       line(b.tldr,'一句话速读');
     } else {
-      fields(b, ['question','thesis','stance','quote','bottom_line']);
+      fields(b, ['question','thesis','stance','quote','bottom_line', ...(oldGuide ? ['tldr','common_sense','counter_intuitive'] : [])]);
+      if (oldGuide) line(b.tldr,'一句话速读');
+      line(b.question,'作者问题'); line(b.thesis,'核心结论'); line(b.stance,'作者立场');
     }
-    line(b.question,'作者问题'); line(b.thesis,'核心结论'); line(b.stance,'作者立场'); line(b.bottom_line,'审核结论');
+    line(b.bottom_line,'审核结论');
     locate(b.quote, 'brief.quote');
     const logicNodes = list(out.logic, '推导逻辑');
     checkLogic(logicNodes, ids, locate, options?.cleanRefs);
-    if (hasGuide) {
+    if (newGuide) checkGuide(b,out,options?.dropRef);
+    if (oldGuide) {
       const logicIds = new Set(logicNodes.map(n => n.id));
       for (const [i, item] of list(b.common_sense, '常识脉络').entries()) {
         fields(item, ['point','logicIds']);
@@ -245,7 +297,12 @@ export function precheck(stage, raw, report, version = promptVersion, priorRepor
     });
     setField(output,path,refs.filter(id=>ids.has(id)));
   }
-  const {locations, ...scores} = validateLegacy(stage,raw,report,version,{visitQuote,cleanRefs,imageCount});
+  function dropRef(path,value,reason) {
+    checked.removedReferences.push({path,value,reason});
+    setField(output,path,null);
+  }
+  const {locations, ...scores} = validateLegacy(stage,raw,report,version,{visitQuote,cleanRefs,dropRef,imageCount});
+  if (output.brief?.checks) output.brief.checks = output.brief.checks.filter(Boolean);
   Object.assign(checked,scores);
   checked.counts = citationCounts([checked],report,revision);
   if (['judge','curator','quick'].includes(stage)) {

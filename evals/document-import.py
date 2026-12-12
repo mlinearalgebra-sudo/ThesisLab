@@ -376,6 +376,7 @@ def browser_test(port, work):
 
         page.route("**/*", guard)
         page.goto(origin)
+        # This suite asserts OCR text in the draft. Direct image attachments are tested separately.
         settings(page)
         page.locator("#imageMode").select_option("ocr")
         done(page)

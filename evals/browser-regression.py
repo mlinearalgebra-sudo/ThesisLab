@@ -28,13 +28,9 @@ def reply(route):
         result = {
             'brief': {
                 'tldr': '样本未覆盖港口仓库，先观望等后续数据更新。',
-                'question': '是否应扩大采购？',
-                'thesis': '样本未覆盖港口，暂缓扩大采购。',
-                'stance': '观望等待更新。',
                 'quote': quote,
                 'bottom_line': '材料不足，仅保留范围披露。',
-                'common_sense': [{'point': '样本不完整时暂缓决策符合常识。', 'logicIds': ['L1', 'L3']}],
-                'counter_intuitive': [{'kind': 'questionable', 'point': '隐含港口与样本趋同假设。', 'why': '未核验港口数据。', 'logicIds': ['L2'], 'findingIds': []}],
+                'takeaway': None, 'doubt': None, 'watch': None, 'checks': [],
             },
             'author_theses': [{'assessment': '作者披露样本范围。', 'quote': quote}],
             'logic': [
@@ -80,6 +76,30 @@ with sync_playwright() as tools, TemporaryDirectory() as tmp:
     page.locator('#demoBtn').click()
     page.wait_for_function("document.querySelector('#result').textContent.includes('核心推导逻辑')")
     assert page.locator('.lnode').count() == 9
+    assert page.locator('.brief-answers .answer').count() == 3
+    assert '作者条件' in page.locator('.answer-watch').inner_text()
+    assert '模型建议' in page.locator('.answer-watch').inner_text()
+    assert page.locator('.check-choice').count() == 4
+    assert page.locator('.evidence-matrix').evaluate('(el) => el.getBoundingClientRect().bottom < innerHeight')
+    for node, relation, support in [('L3','符合直觉','充分'),('L8','符合直觉','不足'),
+                                    ('L9','反直觉','不足'),('L1','反直觉','充分')]:
+        page.locator(f'.check-choice[data-node="{node}"]').click()
+        detail = page.locator('.check-detail')
+        assert relation in detail.inner_text() and support in detail.inner_text()
+        assert page.locator('.check-choice[aria-pressed=true]').count() == 1
+        assert detail.locator('.source-link').count() == int(node != 'L8')
+    assert '模型假设' in detail.inner_text()
+    detail.locator('.source-link').click()
+    assert '本周运输费上涨' in page.locator('mark.source-mark').inner_text()
+    page.keyboard.press('Escape')
+    page.locator('.answer-doubt button').click()
+    assert page.locator('#finding-F4').evaluate('(row) => row.open')
+    page.locator('.answer-watch button').click()
+    assert 'L5' in page.locator('.linspect .li-eyebrow').inner_text()
+    page.set_viewport_size({'width':390,'height':844})
+    assert page.locator('#sec-brief').evaluate('(el) => el.getBoundingClientRect().bottom + scrollY < innerHeight')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    page.set_viewport_size({'width':1440,'height':960})
     page.locator('.lnode[data-id="L9"]').click()
     assert '推导断裂' in page.locator('.linspect').inner_text()
     page.locator('.qbox').first.click()

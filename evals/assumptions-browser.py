@@ -14,7 +14,7 @@ report = (root / "fixtures/逆风观察.txt").read_text().strip()
 mock = json.loads((root / "fixtures/mock-outputs.json").read_text())
 rubric_src = (root / "app/rubric.mjs").read_text()
 
-# 通过临时页面直接调用项目模块构造一份完整的 candidate.2 审核记录写入 v2 IndexedDB，测试 v2 -> v3 升级
+# 通过临时页面直接调用项目模块构造一份完整的当前版本审核记录写入 v2 IndexedDB，测试 v2 -> v3 升级
 with sync_playwright() as p, TemporaryDirectory() as tmp:
     browser = chrome(p)
     context = browser.new_context(viewport={"width": 1440, "height": 960})
@@ -28,9 +28,8 @@ with sync_playwright() as p, TemporaryDirectory() as tmp:
       const q = '样本没有覆盖港口仓库。';
       const run = createRun({ report, mode: 'quick', models: { default: 'mock' }, provider: 'https://fixture.example/chat/completions', maxCalls: 2 });
       const verdict = {
-        brief: { tldr: '样本未覆盖港口，先观望等待更新。', question: '是否扩大采购？', thesis: '先观望。', stance: '观望', quote: q, bottom_line: '可采信观望框架。',
-          common_sense: [{ point: '样本不全时先观望符合常识。', logicIds: ['L1', 'L3'] }],
-          counter_intuitive: [{ kind: 'questionable', point: '默认港口与内陆走势一致。', why: '缺少港口数据支撑。', logicIds: ['L2'], findingIds: ['F1'] }] },
+        brief: {tldr:'样本未覆盖港口，先观望等待更新。', quote:q, bottom_line:'可采信观望框架。',
+          takeaway:null,doubt:{text:'样本局限',findingId:'F1'},watch:null,checks:[]},
         author_theses: [{ assessment: '等待更全面样本。', quote: q }],
         findings: [{ id: 'F1', kind: 'potential_weakness', assessment: '样本局限', quote: q, materiality: 'moderate', impact: '限制外推' }],
         logic: [

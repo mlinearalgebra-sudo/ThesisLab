@@ -59,7 +59,8 @@ def denied_post(port,path,headers,data):
 
 
 def environment(home, port):
-    return {"HOME": str(home), "PATH": "/usr/bin:/bin", "THESISLAB_EXPERIMENT_PORT": str(port),
+    # WEBrick formats the full workspace path even when access logging is off.
+    return {"HOME": str(home), "PATH": "/usr/bin:/bin", "LANG": "en_US.UTF-8", "THESISLAB_EXPERIMENT_PORT": str(port),
             "TMPDIR": os.getenv("TMPDIR", "/tmp")}
 
 

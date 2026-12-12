@@ -230,15 +230,14 @@ def multimodal_and_guide(browser):
     mock_out = {
         "brief": {
             "tldr": "这张图展示 2025Q3 营收同比高增 42%，但缺少利润端与现金流配合。",
-            "question": "单季营收高增是否意味着基本面反转？",
-            "thesis": "单季收入加速明显，仍需验证盈利与可持续性。",
-            "stance": "继续跟踪下一季财报。",
             "quote": img_quote,
-            "bottom_line": "适合先作为跟踪线索，不宜单凭一张营收图追高。",
-            "common_sense": [{"point": "单季高增速需结合毛利率和现金流交叉核验。", "logicIds": ["L1"]}],
-            "counter_intuitive": [
-                {"kind": "insight", "point": "传统淡季收入反而环比提速至 42%。", "why": "打破常规季节性规律，值得顺藤摸瓜看驱动。", "logicIds": ["L1"], "findingIds": []},
-                {"kind": "questionable", "point": "若直接据此断言全年翻倍，属于违背常理的线性外推。", "why": "缺少订单与利润验证。", "logicIds": ["L1"], "findingIds": ["F1"]},
+            "bottom_line": "单张图能说明营收增速，盈利质量还需核对。",
+            "takeaway": None,
+            "doubt": {"text":"需要结合毛利率和现金流判断。","findingId":"F1"},
+            "watch": {"text":"核对下一季经营现金流。","logicId":None},
+            "checks": [
+                {"logicId":"L1","point":"营收同比增长 42%","relation":"unclear","basis":"unknown",
+                 "reference":"缺少同期市场预期。","support":"sufficient","reason":"图中标注了季度增速。"},
             ],
         },
         "author_theses": [{"assessment": "2025Q3 营收同比增 42%。", "quote": img_quote}],
@@ -258,12 +257,15 @@ def multimodal_and_guide(browser):
     assert len(sent) == 1
     user_content = sent[0]["messages"][1]["content"]
     assert isinstance(user_content, list) and any(p.get("type") == "image_url" and p["image_url"]["url"].startswith("data:image/") for p in user_content)
-    # 校验速读导览卡与常识/反常识双栏及一键跳转
+    # 图中可读出数据，但没有预期参照，不能强塞入四格。
     expect(page.locator(".tldr-text")).to_contain_text("2025Q3 营收同比高增 42%")
-    expect(page.locator(".guide-common")).to_contain_text("毛利率和现金流")
-    expect(page.locator(".guide-counter .ci-badge.ci-insight")).to_contain_text("反共识洞见")
-    expect(page.locator(".guide-counter .ci-badge.ci-questionable")).to_contain_text("违背常理")
-    page.locator(".guide-counter button", has_text="看疑点 F1").click()
+    expect(page.locator(".answer-doubt")).to_contain_text("毛利率和现金流")
+    expect(page.locator(".answer-watch")).to_contain_text("模型建议")
+    expect(page.locator(".answer-watch")).not_to_contain_text("作者条件")
+    expect(page.locator(".check-pending")).to_contain_text("参照待定")
+    expect(page.locator(".check-grid table")).to_have_count(0)
+    expect(page.locator(".check-detail")).to_contain_text("文内支持充分")
+    page.locator(".check-detail button", has_text="潜在疑点 F1").click()
     expect(page.locator("#finding-F1")).to_have_attribute("open", "")
     # 点击图片引证应打开抽屉并高亮对应原图
     page.locator('#sec-brief .qbox-image').first.click()
