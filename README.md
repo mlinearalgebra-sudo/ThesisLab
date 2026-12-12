@@ -70,7 +70,7 @@ python3 -m http.server 43174 --bind 127.0.0.1 --directory app
 
 1. **DeepSeek 官方 API（开箱预设）**：
    - 预设地址：`https://api.deepseek.com`
-   - 模型选项：默认 `deepseek-flash`，另提供 `deepseek-v4-pro` 及历史别名 `deepseek-chat` / `deepseek-reasoner`（截至 2026-12-01，DeepSeek 官方快速入门列出 `deepseek-flash` 与 `deepseek-v4-pro`，旧名停用公告见 [DeepSeek 文档](https://api-docs.deepseek.com/) · [停用公告](https://api-docs.deepseek.com/zh-cn/news/news260424/)）。
+   - 默认使用 `deepseek-flash`，支持图文直传。按 [DeepSeek 官方模型表](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/)，`deepseek-v4-pro` 仅支持文本。深度审核直传图片时，请让所有角色使用 Flash。旧版模型别名会自动切换到 Flash，历史审核记录保留原模型名。
    - 填入你的 DeepSeek API Key 即可开审。
 2. **其他 OpenAI 兼容 API / 本地模型（Ollama / vLLM 等）**：
    - 选择「其他 OpenAI 兼容 API / 本地模型」，填写 `Base URL`、模型名及服务要求的 Key（深度模式可展开「分角色模型」为不同角色指定模型）。

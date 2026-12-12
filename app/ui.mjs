@@ -69,11 +69,16 @@ const roleNames = {
   advocate: '辩护者', challenger: '挑战者', judge: '裁决者', curator: '知识提炼者',
 };
 
-// 初始化深度模式的分角色模型输入
-for (const role of Object.keys(roleNames)) {
-  el('roles').append(h('label.field', null,
-    h('span', null, roleNames[role]),
-    h('input', { id: role, placeholder: '默认模型' })));
+function configureRoleModels(kind) {
+  const roles = el('roles');
+  if (roles.dataset.provider === kind) return;
+  roles.dataset.provider = kind;
+  roles.replaceChildren(...Object.entries(roleNames).map(([id, name]) =>
+    h('label.field', null, h('span', null, name),
+      kind === 'deepseek'
+        ? h('select', {id}, h('option', {value:''}, '跟随默认模型'),
+          [...el('deepModel').options].map(opt => h('option', {value:opt.value}, opt.value)))
+        : h('input', {id, placeholder:'默认模型'}))));
 }
 
 const deepseekBase = 'https://api.deepseek.com';
@@ -104,6 +109,7 @@ function updateDisclosure() {
 }
 function configureProvider() {
   const kind = el('provider').value;
+  configureRoleModels(kind);
   el('baseField').hidden = kind !== 'api';
   el('customModel').hidden = kind !== 'api';
   el('deepModelField').hidden = kind !== 'deepseek';
@@ -124,6 +130,7 @@ el('base').value = localStorage.getItem('thesislab.base') || localBase;
 el('model').value = localStorage.getItem('thesislab.model') || '';
 const savedModel = localStorage.getItem('thesislab.deepModel');
 if ([...el('deepModel').options].some(option => option.value === savedModel)) el('deepModel').value = savedModel;
+else if (savedModel) localStorage.setItem('thesislab.deepModel', el('deepModel').value);
 const savedProvider = localStorage.getItem('thesislab.provider');
 if (savedProvider === 'api') el('provider').value = savedProvider;
 else if (savedProvider && savedProvider !== 'deepseek') localStorage.removeItem('thesislab.provider');
@@ -131,7 +138,6 @@ clearKey();
 el('provider').onchange = () => {
   clearKey();
   localStorage.setItem('thesislab.provider', el('provider').value);
-  for (const input of el('roles').querySelectorAll('input')) input.value = '';
   configureProvider();
 };
 el('base').oninput = () => {
@@ -464,6 +470,13 @@ async function submitAudit(mode) {
     models.challenger_reply = models.challenger;
   }
   const run = createRun({report:el('report').value, images:attachedImages, mode, models, provider:provider(), maxCalls: mode === 'deep' ? 8 : 3});
+  if (kind === 'deepseek' && attachedImages.length && Object.values(run.models).includes('deepseek-v4-pro')) {
+    openSettings();
+    el('settingsStatus').textContent = 'deepseek-v4-pro 仅支持文本。请将使用图片的模型改为 deepseek-flash，或切换到 OCR 后重新导入图片。';
+    if (mode === 'deep') el('roleOptions').open = true;
+    el('deepModel').focus();
+    return;
+  }
   const origin = originals.find(r => r.id === el('legacyReports').value && r.text === run.report);
   if (origin) run.sourceReportId = origin.id;
   else if (reusedSource?.text === run.report) run.sourceReportId = reusedSource.id;

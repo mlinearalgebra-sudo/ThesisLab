@@ -226,6 +226,27 @@ def multimodal_and_guide(browser):
     # 粘贴图片时不应把文件名误写入正文框
     expect(page.locator("#report")).to_have_value("")
     expect(page.locator("#start")).to_be_enabled()
+    # Reject a text-only model before saving an audit or sending an image, including role overrides.
+    blocked = []
+    page.route(model_url, lambda route: (blocked.append(route.request.url), route.abort()))
+    settings(page)
+    page.locator("#provider").select_option("deepseek")
+    page.locator("#deepModel").select_option("deepseek-v4-pro")
+    page.locator("#key").fill(key)
+    done(page)
+    page.locator("#start").click()
+    expect(page.locator("#settingsStatus")).to_contain_text("仅支持文本")
+    page.locator("#deepModel").select_option("deepseek-flash")
+    page.locator("#roleOptions summary").click()
+    page.locator("#judge").select_option("deepseek-v4-pro")
+    done(page)
+    page.locator("#deepStart").click()
+    expect(page.locator("#settingsStatus")).to_contain_text("仅支持文本")
+    assert not blocked
+    page.locator("#provider").select_option("api")
+    expect(page.locator("input#judge")).to_have_value("")
+    done(page)
+    expect(page.locator("#previewList img")).to_have_count(1)
     img_quote = "【图1】柱状图显示 2025Q3 营收同比增长 42%"
     mock_out = {
         "brief": {
@@ -323,6 +344,13 @@ with sync_playwright() as tools:
     expect(page.locator("#provider option")).to_have_text(["DeepSeek 官方 API", "其他 OpenAI 兼容 API / 本地模型"])
     expect(page.locator("#key")).to_have_value("")
     expect(page.locator("#deepModel")).to_be_visible()
+    assert page.locator("#deepModel option").evaluate_all("opts => opts.map(o => o.value)") == ["deepseek-flash", "deepseek-v4-pro"]
+    assert page.locator("#judge option").evaluate_all("opts => opts.map(o => o.value)") == ["", "deepseek-flash", "deepseek-v4-pro"]
+    page.evaluate("localStorage.setItem('thesislab.deepModel','deepseek-reasoner')")
+    page.reload()
+    settings(page)
+    expect(page.locator("#deepModel")).to_have_value("deepseek-flash")
+    assert page.evaluate("localStorage.getItem('thesislab.deepModel')") == "deepseek-flash"
     if dest:
         shot(page, "settings-deepseek")
     done(page)
