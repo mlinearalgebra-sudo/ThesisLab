@@ -1,149 +1,166 @@
 # ThesisLab · 投研逻辑审核工作台
 
-> [!NOTE]
-> **公开测试版（Public Beta · `v0.1.0-beta.1`）**  
-> 本项目目前处于早期公开测试阶段，界面交互、评估 Rubric 与模型适配仍在持续演进。所有审核结果仅供投研逻辑辅助核验与复盘参考，**不构成任何投资建议**。
+**[打开《仓储笔记》示例 · 免 API Key](https://mlinearalgebra-sudo.github.io/ThesisLab/#demo)**　·　[审核自己的报告](https://mlinearalgebra-sudo.github.io/ThesisLab/)　·　[反馈或报错](https://github.com/mlinearalgebra-sudo/ThesisLab/issues/new/choose)
 
-**[在线示例（免 API Key）](https://mlinearalgebra-sudo.github.io/ThesisLab/)** · **[提交试用反馈或 Bug（GitHub Issues）](https://github.com/mlinearalgebra-sudo/ThesisLab/issues/new/choose)**<br>
-点「查看示例报告」即可浏览模拟审核。试用后，欢迎告诉我们你审了哪类报告、哪一环判断错了、还想要什么。公开提交前请将原文和截图脱敏。
+ThesisLab 帮你从研报结论回到原文，逐步检查证据、推论和隐含假设。你可以保留值得借鉴的研究方法，跟踪哪些新信息会改变判断。
 
-ThesisLab helps you trace an investment report from its evidence to its conclusions.<br>
-Open the [demo](https://mlinearalgebra-sudo.github.io/ThesisLab/), select “查看示例报告” and click a quotation to check it against the source. No API key is needed.<br>
-To review your own report, configure a model and paste the text. PDF and Word imports and local OCR require the companion macOS service.<br>
-During a review, the model service you choose receives the report text, intermediate results and any images you opt to send.<br>
-Review history stays in your browser. Your API key is held in page memory only. The results are not investment advice.
+**成交单从 40 笔增到 44 笔，需求量也增长了 10% 吗？** 《仓储笔记》只给出了笔数。如果买家把一笔大单拆成几笔小单，总采购量可能没变。打开示例，在「常识与证据」里点选「成交笔数多了，需求量也会增加」，看看这一步推论缺少什么证据。
 
-**ThesisLab** 是一个 **Local-First（本地优先）、零构建依赖** 的投研研报逻辑审核工作台。
+[![《仓储笔记》速读四问与常识、证据对照。选中的判断符合直觉，但缺少每笔采购量的数据。](docs/assets/preview.png)](https://mlinearalgebra-sudo.github.io/ThesisLab/#demo)
 
-它不是又一个“把研报压成三行摘要”的 AI 总结器，而是面向真实投研阅读动线设计的**逻辑审计与观点追踪工具**：
-- **先读四问**，快速了解作者主张、可借鉴的方法、关键疑点和复核条件。点击「常识与证据」中的判断，核对具体参照和文内依据。
-- **再拆细节**：通过交互式 **DAG 推导拓扑图** 逐环核验前提、推论与隐含假设，并支持用**个人假设覆写**模型原判、实时重算结论健康度；
-- **句句可查**：所有引文经由**全阶段预审器**做 UTF-16 原文定位核验，点击任意引文右侧滑出「原文对照」抽屉高亮原句；无法精确匹配的引文绝不造假，而是标黄交由人工核对；
-- **长期复盘**　审核记录、收藏与跟踪保存在当前浏览器的 IndexedDB，可整库导出备份。真实审核会把正文、阶段材料及你选择直传的图片发往配置的模型服务，API Key 仅保存在当前页面内存中。
+> **公开测试版 · Public Beta**　本页介绍 `main` 分支。示例使用手写模拟数据，不调用模型，也不会写入审核历史。审核结果仅供研究与复盘参考，不构成投资建议。
 
-![ThesisLab 审阅报告全览](docs/assets/preview.png)
+<details>
+<summary>English quick start</summary>
 
----
+ThesisLab helps you check how an investment report gets from evidence to conclusions. [Open the interactive sample](https://mlinearalgebra-sudo.github.io/ThesisLab/#demo) and click **查看原句** to locate the original passage. The example uses synthetic data and requires no API key.
 
-## 核心特性与界面预览
+To review your own report, [open the workbench](https://mlinearalgebra-sudo.github.io/ThesisLab/), choose DeepSeek or an OpenAI-compatible endpoint in **设置**, paste the report and select **开始审核**. The interface is in Chinese. PDF and Word imports, local OCR and retrieval of externally linked images require the optional macOS service.
 
-### 1. 极简全宽工作台：拖拽、粘贴即解析
-在静态网页上可以粘贴正文、导入 TXT / Markdown，或选择图片直传给支持视觉的模型。导入 PDF / Word 或使用本机 OCR 提字，需要启动配套的 macOS 服务。确认材料后可选择快速审核或六阶段深度审核。
+Your selected model service receives the report, intermediate results and any images you send directly. History stays in this browser. The API key stays in page memory. Reviews are for research only and do not constitute investment advice.
 
-![全宽拖拽与粘贴首页](docs/assets/home.png)
+</details>
 
-### 2. 三层渐进审阅 + 右侧「原文对照」抽屉
-- **逻辑与疑点拆解**：左画布交互式 DAG 逻辑图（支持 `逻辑图` / `逐环清单`、`模型原判` / `个人假设`、`全部` / `仅薄弱争议` 切换），右面板节点检查器联动呈现原判、隐含前提、关联缺陷与个人覆写入口。
-- **原文对照抽屉**：点击报告任意引文，右侧滑出原文抽屉并精准高亮 UTF-16 原文区间，左看逻辑、右核原文，不打断阅读上下文。
+## 跟着示例读一遍
 
-![右侧原文对照抽屉与 UTF-16 引文高亮](docs/assets/drawer.png)
+速读卡围绕四个问题展开。
 
-### 3. 五维评分、保留分歧与对抗实录
-评分仅为辅助工具，不自动决定知识取舍；保留未决分歧，不强求达成虚假共识。深度审核模式执行**研究辩护者 vs 红队挑战者**首轮独立盲审、次轮交叉回应、独立裁决与知识提炼六阶段完整流程。
+| 速读四问 | 《仓储笔记》里的回答 |
+| --- | --- |
+| 作者在说什么？ | 运费上涨，两处仓库报价持平。作者建议先观望。 |
+| 值得借鉴什么？ | 先记录抗跌信号，等它持续一段时间再判断趋势。 |
+| 哪里最值得怀疑？ | 新增 4 笔成交，文中没有交代买家身份，却把全国新增需求归给了长期买家。 |
+| 什么会改变判断？ | 作者要等到货和报价更新。模型建议观察到货增加后报价是否下跌。 |
 
-![五维评分雷达图与保留的分歧](docs/assets/scores.png)
+点「查看原句」回到作者的原话。带箭头的标题可以跳到对应的审核发现或推导节点。卡片分别标注「作者条件」与「模型建议」。
 
-### 4. 观点与方法提取 + 个人假设库
-严格区分**作者明示条件（原文）**与**模型补充条件 / 解释（非作者表述）**。每条候选均可单独「收藏」或「跟踪」进入复盘清单；顶栏「个人假设」库支持维护长期投研前提并在历史研报节点间反向追溯。
+### 常识与证据
 
-![观点与方法提取卡片](docs/assets/knowledge.png)
+先看一句话为什么符合或违背直觉，再看原文的证据能支持多强的结论。试着在[示例](https://mlinearalgebra-sudo.github.io/ThesisLab/#demo)里点选下面两条判断。
 
----
+| 判断 | 直觉的参照 | 文内证据 |
+| --- | --- | --- |
+| 运费上涨，两处仓库的报价却持平 | **反直觉**。假设仓库会把新增运费转给客户，报价理应上涨。 | **支持充分**。原文记录了这两处仓库本周的报价变化。谁承担了新增运费仍待查。 |
+| 成交笔数多了，需求量也会增加 | **符合直觉**。如果每笔采购量稳定，总量会随笔数上升。 | **支持不足**。原文缺少每笔采购量，无法排除拆单。 |
 
-## 快速上手（零构建 · 纯静态运行）
+每条判断都会说明参照来自哪里，例如文中预期、经济机制或模型假设。参照不明或证据待核的条目列在「待辨别」。**文内支持充分只说明原文能支撑这句话。** 工作台不会联网核实行情或市场共识。
 
-无需 Node 打包或前端构建，直接用任意静态 HTTP 服务启动 `app/` 目录即可（也可直接部署到 GitHub Pages / Cloudflare Pages 等静态 HTTPS 托管平台）：
+### 沿着推导找原句
+
+1. 选中「成交笔数多了，需求量也会增加」，点 **看推导 L8**，查看模型补出的隐含前提，以及它影响了哪条结论。
+2. 回到「常识与证据」，选中「凭两处样本就能断定全国需求来源」，点 **查看原句**。右侧会高亮作者关于长期买家的断言。即使把笔数增幅从原文的约 9% 修正为 10%，仍然无法确定买家是谁。
+
+<details>
+<summary>查看推导图与原文对照截图</summary>
+
+![推导图中选定的 L8 是模型补出的前提，右侧列出它影响的结论与关联缺陷](docs/assets/logic.png)
+
+![原文对照抽屉高亮了关于全国新增需求来自长期买家的断言](docs/assets/drawer.png)
+
+</details>
+
+### 留下值得复查的判断
+
+在自己的审核记录中，可以把研究方法加入「收藏」，把有待验证的观点加入「跟踪」，后续手动追加观察。也可以在「个人假设」里调整某个前提的可靠性，切回「模型原判视角」比较两种判断。示例为只读预览。
+
+<details>
+<summary>查看五维评分与观点提取截图</summary>
+
+「评分与对抗详情」展示各维度的分数与依据。深度审核还保留双方回应和未解决的分歧。
+
+![五维评分和各项理由，示例中的定价维度标为不适用](docs/assets/scores.png)
+
+「知识与观点提取」把作者明示的条件与模型补充的解释分开，便于决定哪些内容值得跟踪。
+
+![两张观点与方法卡片，分别标注作者原文、明示条件和模型补充](docs/assets/knowledge.png)
+
+</details>
+
+## 审核自己的报告
+
+1. 打开[工作台](https://mlinearalgebra-sudo.github.io/ThesisLab/)，点右上角 **设置**，选择模型来源并填写所需信息。
+2. 粘贴正文、拖入文件或直接粘贴截图。核对正文、附图缩略图和发送目标。使用支持图片的模型时，也可以只提交图片。
+3. 点 **开始审核** 做一次快速审核，或选 **深度审核**。深审由辩护者和挑战者各自审阅，再交叉回应，最后独立裁决并提取观点，共六个阶段。直传的图片会随各阶段请求一同发送。
+
+### 选模型
+
+公开版提供两个入口。
+
+| 模型来源 | 设置方式 | 图片支持 |
+| --- | --- | --- |
+| DeepSeek 官方 API | 填写 DeepSeek API Key，预设地址为 `https://api.deepseek.com` | 默认 `deepseek-flash` 支持图文。`deepseek-v4-pro` 仅支持文本。 |
+| 其他 OpenAI 兼容 API / 本地模型 | 填写 Base URL、模型名及服务所需的 Key。地址填到 API 根路径，例如 `http://localhost:11434/v1` | 取决于服务和模型是否支持 `image_url`。服务需允许浏览器跨域请求（CORS）。 |
+
+深审可展开「分角色模型」。使用 DeepSeek 直传图片时，各角色都应使用 Flash。若要用 Pro 读截图，可在 macOS 本机服务中先选「仅本机 OCR 提字」，再导入图片。详见 [DeepSeek 官方模型表](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/)。
+
+<details>
+<summary>查看导入首页和模型设置截图</summary>
+
+![首页支持选择文件、上传图片和直接粘贴正文](docs/assets/home.png)
+
+<img src="docs/assets/settings-deepseek.png" width="490" alt="公开版 DeepSeek 模型设置，默认选择 deepseek-flash，API Key 留空">
+
+</details>
+
+### 选导入方式
+
+| 材料 | 在线工作台或自建静态网页 | macOS 本机服务 |
+| --- | --- | --- |
+| 粘贴正文、TXT、Markdown | 支持 | 支持 |
+| 粘贴、上传或拖入截图 | 直传给视觉模型 | 可直传，也可用 OCR 提字 |
+| 网页或公众号中的外链图片 | 请另行粘贴截图或上传原图 | 粘贴时自动尝试读取公网图片，缺失的图片可用截图补上 |
+| PDF、扫描页、Word（DOCX / DOC） | 可先复制正文或粘贴截图 | 支持文件导入，扫描页使用 OCR |
+
+长截图可自动分段，一次审核最多直传 **12 张**，分段也计入数量。点报告中的 `【图1】` 等图片引文可以对照原图，图中数值仍需人工核实。文档导入单文件上限为 16 MiB，PDF 最多 100 页，提取正文最多 1 MiB。
+
+## 在本机运行
+
+前端使用原生 ES Modules，无需安装 npm 依赖或打包。先取得代码，再从以下两种方式中选一种。
 
 ```sh
 git clone https://github.com/mlinearalgebra-sudo/ThesisLab.git
 cd ThesisLab
+```
+
+如果只需要静态网页，用 Python 3 启动本地服务器即可。
+
+```sh
 python3 -m http.server 43174 --bind 127.0.0.1 --directory app
 ```
 
-用浏览器打开 **`http://127.0.0.1:43174/`**（也可直接打开 [仓储笔记速读示例](http://127.0.0.1:43174/#demo)，无需 API Key）。
-
-### 配置模型 API（支持 DeepSeek 与任意 OpenAI 兼容服务）
-
-点击右上角齿轮 **⚙ 设置**，默认已预置 **DeepSeek 官方 API**：
-
-![DeepSeek 与三方 API 设置弹窗](docs/assets/settings-deepseek.png)
-
-1. **DeepSeek 官方 API（开箱预设）**：
-   - 预设地址：`https://api.deepseek.com`
-   - 默认使用 `deepseek-flash`，支持图文直传。按 [DeepSeek 官方模型表](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/)，`deepseek-v4-pro` 仅支持文本。深度审核直传图片时，请让所有角色使用 Flash。旧版模型别名会自动切换到 Flash，历史审核记录保留原模型名。
-   - 填入你的 DeepSeek API Key 即可开审。
-2. **其他 OpenAI 兼容 API / 本地模型（Ollama / vLLM 等）**：
-   - 选择「其他 OpenAI 兼容 API / 本地模型」，填写 `Base URL`、模型名及服务要求的 Key（深度模式可展开「分角色模型」为不同角色指定模型）。
-   - 目标服务须允许浏览器从当前工作台来源发起跨域请求（CORS）。
-3. **隐私与数据存储说明**：
-   - 开始审核后，正文、阶段材料与选择直传的图片由浏览器发往你在设置中确认的模型服务；
-   - **API Key 仅保存在当前页面内存中，不写入 IndexedDB、localStorage 或导出备份**，刷新、切换供应商或更换主机后自动清空；
-   - 所有审核记录、收藏、跟踪观察、个人假设与节点覆写仅保存在当前浏览器来源的 IndexedDB，可在设置中随时执行整库备份与跨浏览器恢复（支持 v1 / v2 / v3 备份与冲突整批回滚）。
-
----
-
-## macOS 本机文档与图片 OCR 提字（可选增强）
-
-纯静态网页版可直接导入 TXT / Markdown 或粘贴图文。默认图片分析方式为「直接发给多模态模型」，可在设置中选择「仅本机 OCR 提字」。如需导入 **PDF（含扫描页 / 混合页）、Word（DOCX / DOC）** 或使用本机图片 OCR，可启动 macOS 上的 Ruby + Swift 文档提取服务。
+如果需要 PDF、Word、OCR 或外链图片读取，请在 macOS 上使用配套服务。它依赖系统 Ruby 和 Xcode 命令行工具。
 
 ```sh
 ./mac/run-service.sh
-# 或在 Finder 中双击根目录的「打开审核实验.command」
 ```
 
-- **本机文档与图片提取**：
-  - PDF / 图片基于 macOS 原生 PDFKit、Vision OCR 与 Swift 命令行工具实现，内置**斜水印孤立残字降噪**与**中英文自然段智能重排**（保留页码、标题、列表、表格结构，消除断句硬换行）；
-  - 支持 PNG / JPEG / WebP / HEIC / HEIF / TIFF / GIF，长截图自动切片去重并支持点击缩略图放大对照原图；
-  - 单文件上限 16 MiB，图片上限 5000 万像素，PDF 上限 100 页，提取正文上限 1 MiB（UTF-8）；
-  - OCR 模式下，审核使用提取后的文本。粘贴网页图文时，已启动的本机服务会自动向外部图片站点请求图片，支持使用标准端口的公网 HTTP/HTTPS 地址。
-- **自建公网反向代理（可选）**：
-  - 服务只监听 `127.0.0.1`。通过 Cloudflare Tunnel 自托管时，设置 `THESISLAB_PUBLIC_ORIGIN` 指定公网来源，并在 Cloudflare Access 上启用身份验证。服务默认要求请求带有 Access 身份头，身份验证和可信身份头的注入由前置代理负责。
+也可以在 Finder 中双击 `打开审核实验.command` 启动 macOS 服务。两种服务默认使用同一端口，切换前按 `Ctrl+C` 停止原服务。
 
----
+启动后打开 [本机工作台](http://127.0.0.1:43174/) 或 [本机示例](http://127.0.0.1:43174/#demo)。GitHub Pages 上的页面无法使用你刚启动的本机导入服务。
 
-## 工程设计亮点与研究契约
+## 数据去向与备份
 
-- **全阶段预审与引文防伪机制（[app/citations.mjs](app/citations.mjs) / [app/validate.mjs](app/validate.mjs)）**：
-  - 每个 LLM 阶段输出先经预审器做严格结构校验与引文对齐（支持跨 `【第 N 页】` 与合法排版对齐，但严禁改数字、丢负号/会计括号负值、改单位或省略号跳句）；
-  - 单条非关键引文失配不再炸毁整篇报告，而是降级标黄提醒人工核对；独立引文失配率 ≥ 1/3 或核心结论失去原文支撑时阻断，防止模型幻觉混过关。
-- **研究规则与数据合同**：
-  - 详见 [SPEC.md](SPEC.md)、[RESEARCH_RULES.md](RESEARCH_RULES.md) 与 [evals/README.md](evals/README.md)。
+- **开始审核时**，浏览器会把正文、阶段材料和选择直传的图片发给配置的模型服务。导入敏感材料前，请先确认你有权向该服务发送这些内容。
+- **粘贴网页图文时**，macOS 服务可能在开始审核前就向原图片站点发起请求。只想保留文字时，可以先粘贴为纯文本。
+- **API Key** 仅保存在当前页面内存中。刷新页面、切换模型来源或更换服务来源后需要重新填写。备份不含 API Key。
+- **审核记录、附图、收藏、跟踪和个人假设** 保存在当前浏览器的 IndexedDB。在线版和本机版分别存储。换浏览器或清理数据前，请在「设置 → 整库备份与恢复」导出备份，妥善保管其中的原文和图片。支持恢复 v1、v2、v3 备份。
 
----
+## 开发与验证
 
-## 回归验证与持久化测试样例库
+[研究规则](RESEARCH_RULES.md) · [工程说明与自托管配置](SPEC.md) · [回归用例与环境要求](evals/README.md)
 
-仓库内置持久化脱敏回归样例库（[evals/cases/](evals/cases/)，覆盖引文预审 `CIT-01..06`、PDF 版面与水印降噪 `PDF-01..03`、上传三态 `UPL-01..03`、核心工作流与备份 `CORE-01..04` 共 16 组验收用例）及统一回归入口：
+- [速读卡与常识判断](app/reading-guide.mjs) 使用快审或深审已有的审核结果，不额外调用模型。旧版记录保留原有判断。
+- [引文定位](app/citations.mjs) 和[审核校验](app/validate.mjs) 会核对引文位置、数字及符号。非关键引文无法定位时会提示人工核对。核心引文失配，或独立引文失配比例达到三分之一时，会阻断相应审核。
+- [回归样例库](evals/cases/) 包含 16 组用例，覆盖引文、PDF、文件上传和核心工作流。全量回归需要 macOS，测试使用模拟模型响应。
 
 ```sh
-# 运行全量回归门禁（自动启停隔离测试服务）
-./evals/run-regression.sh --all
-
-# 运行单个专项用例（例如引文失配标黄告警）
-./evals/run-regression.sh --case CIT-03
-
-# 单独运行引擎单元测试
 node --test evals/engine.test.mjs
+./evals/run-regression.sh --case CIT-03
+./evals/run-regression.sh --all
 ```
 
-运行浏览器与 PDF 导入回归需本地准备 Node.js、Python 3、Playwright、Chrome（可用 `THESISLAB_TEST_CHROMIUM` 指定路径），以及 macOS 下的 Pillow、PyMuPDF 与 Swift 命令行工具。详细用例矩阵与命令见 [evals/README.md](evals/README.md)。
+## 反馈与许可
 
----
+欢迎[提交试用反馈](https://github.com/mlinearalgebra-sudo/ThesisLab/issues/new?template=feedback.yml)或[报告 Bug](https://github.com/mlinearalgebra-sudo/ThesisLab/issues/new?template=bug.yml)。最好附上脱敏后的原句、你认为有问题的推导，以及你会怎样判断。请勿上传 API Key、未公开的研报或完整备份。
 
-## 项目目录速览
-
-```text
-app/          纯原生 ES Modules 前端工作台（无构建依赖，可直接静态部署）
-mac/          可选 macOS 本地文档提取服务：Swift PDFKit/Vision OCR 与 Word 转换
-evals/        单元测试、浏览器端到端回归与持久化脱敏样例库（evals/cases/）
-fixtures/     离线示例与合成测试夹具
-docs/         设计记录与界面预览截图（docs/assets/）
-SPEC.md       产品与数据结构契约说明
-RESEARCH_RULES.md  投研审阅原则与评估标准
-```
-
----
-
-## 开源许可
-
-本项目采用 [MIT License](LICENSE) 开源（Copyright © 2026 doujiang2333）。
+[MIT License](LICENSE) · Copyright © 2026 doujiang2333
